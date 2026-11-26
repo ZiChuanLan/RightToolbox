@@ -1,0 +1,142 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.media",
+  "name": "音视频工具（FFmpeg 适配器）",
+  "description": "基于本机 FFmpeg 的视频压缩、格式转换与音频提取；核心不捆绑第三方二进制。",
+  "permissions": [
+    "fs.read",
+    "fs.write",
+    "process.spawn"
+  ],
+  "commands": [
+    {
+      "id": "core.media.compress",
+      "title": "视频压缩",
+      "group": "音视频",
+      "icon": "video-compress",
+      "order": 70,
+      "description": "FFmpeg 单遍 CRF 压缩为 MP4，支持分辨率上限控制；需本机 FFmpeg。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 100,
+        "extensions": [
+          ".mp4",
+          ".mov",
+          ".mkv",
+          ".avi",
+          ".webm",
+          ".m4v",
+          ".flv",
+          ".ts"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "crf",
+          "label": "CRF（越大体积越小）",
+          "type": "number",
+          "default": "26",
+          "min": 18,
+          "max": 40
+        },
+        {
+          "key": "preset",
+          "label": "编码速度",
+          "type": "select",
+          "default": "medium",
+          "options": [
+            "fast",
+            "medium",
+            "slow"
+          ]
+        },
+        {
+          "key": "maxHeight",
+          "label": "分辨率上限",
+          "type": "select",
+          "default": "保持原分辨率",
+          "options": [
+            "保持原分辨率",
+            "1080p",
+            "720p",
+            "480p"
+          ]
+        },
+        {
+          "key": "engine",
+          "label": "FFmpeg 可执行文件",
+          "type": "text",
+          "default": "",
+          "hint": "留空自动检测 PATH 或 tools 目录。"
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "core.media.convert",
+      "title": "音视频转格式 / 提取音频",
+      "group": "音视频",
+      "icon": "media-convert",
+      "order": 71,
+      "description": "视频转 MP4 / GIF / WebM，或一键提取 MP3 / M4A / WAV 音频；需本机 FFmpeg。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 100,
+        "extensions": [
+          ".mp4",
+          ".mov",
+          ".mkv",
+          ".avi",
+          ".webm",
+          ".m4v",
+          ".flv",
+          ".ts",
+          ".mp3",
+          ".wav",
+          ".flac",
+          ".aac",
+          ".m4a",
+          ".ogg"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "targetFormat",
+          "label": "目标格式",
+          "type": "select",
+          "default": "MP3 音频",
+          "options": [
+            "MP3 音频",
+            "M4A 音频",
+            "WAV 无损音频",
+            "MP4 视频",
+            "GIF 动图",
+            "WebM 视频"
+          ]
+        },
+        {
+          "key": "engine",
+          "label": "FFmpeg 可执行文件",
+          "type": "text",
+          "default": ""
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    }
+  ]
+}

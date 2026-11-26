@@ -1,0 +1,27 @@
+{
+  "id": "community.selection-info",
+  "name": "选区信息（SDK 示例）",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "description": "独立进程读取完整选区，演示跨语言 JSON Lines 插件协议。",
+  "runtime": "process",
+  "entry": "SelectionInfo.exe",
+  "permissions": [
+    "fs.read"
+  ],
+  "commands": [
+    {
+      "id": "community.selection-info.show",
+      "title": "查看选区信息",
+      "description": "返回文件名、完整路径和大小，不修改任何文件。",
+      "group": "示例",
+      "order": 100,
+      "selection": {
+        "kind": "any",
+        "min": 1,
+        "max": 10000
+      }
+    }
+  ]
+}

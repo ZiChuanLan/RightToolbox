@@ -1,0 +1,127 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.inspect",
+  "name": "安全锁与占用管理",
+  "description": "文件占用进程查询与安全解锁、只读锁定保护、AES-256-GCM 本地加密锁定与解密。",
+  "permissions": [
+    "fs.read",
+    "fs.write",
+    "process.inspect"
+  ],
+  "commands": [
+    {
+      "id": "core.inspect.lockers",
+      "title": "文件占用查询 / 解锁",
+      "group": "安全",
+      "icon": "lock-inspect",
+      "order": 20,
+      "autoRun": true,
+      "description": "通过 Restart Manager 查出占用文件的进程与 PID，支持安全解除非系统占用。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 100
+      },
+      "parameters": [
+        {
+          "key": "terminate",
+          "label": "尝试结束占用进程",
+          "type": "toggle",
+          "default": "false",
+          "hint": "关闭时只读查询；开启后将结束非系统占用进程以释放文件锁。"
+        }
+      ]
+    },
+    {
+      "id": "core.inspect.readonly",
+      "title": "只读锁定保护",
+      "group": "安全",
+      "icon": "lock-readonly",
+      "order": 21,
+      "description": "一键为重要文件添加或解除 Windows 只读属性，防止误改写。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 5000
+      },
+      "parameters": [
+        {
+          "key": "mode",
+          "label": "操作方式",
+          "type": "select",
+          "default": "设为只读锁定",
+          "options": [
+            "设为只读锁定",
+            "解除只读锁定",
+            "切换状态"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core.inspect.encrypt",
+      "title": "加密锁定文件 (.rtlock)",
+      "group": "安全",
+      "icon": "encrypt",
+      "order": 22,
+      "description": "使用 PBKDF2-SHA256 与 AES-256-GCM 纯本地加密为 .rtlock，防止未授权读取。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500
+      },
+      "parameters": [
+        {
+          "key": "password",
+          "label": "锁定口令",
+          "type": "password",
+          "default": "",
+          "required": true,
+          "hint": "口令仅用于本地密钥派生，忘记后无法恢复。"
+        },
+        {
+          "key": "removeSource",
+          "label": "加密后删除原文件",
+          "type": "toggle",
+          "default": "false",
+          "hint": "默认保留原文件；开启后将在加密校验通过后移除原文件。"
+        }
+      ]
+    },
+    {
+      "id": "core.inspect.decrypt",
+      "title": "解锁 .rtlock 加密文件",
+      "group": "安全",
+      "icon": "decrypt",
+      "order": 23,
+      "description": "输入口令解密 .rtlock 文件并验证完整性，自动还原原始文件名。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".rtlock"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "password",
+          "label": "解锁口令",
+          "type": "password",
+          "default": "",
+          "required": true
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": "",
+          "hint": "留空还原到原文件夹。"
+        }
+      ]
+    }
+  ]
+}

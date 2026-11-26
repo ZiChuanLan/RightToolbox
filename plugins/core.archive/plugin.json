@@ -1,0 +1,105 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.archive",
+  "name": "压缩与归档",
+  "description": "内置零依赖 ZIP / TAR.GZ 打包与智能解压（带路径穿越检查；7z/RAR 自动检测 7-Zip）。",
+  "permissions": [
+    "fs.read",
+    "fs.write",
+    "process.spawn"
+  ],
+  "commands": [
+    {
+      "id": "core.archive.pack",
+      "title": "打包为压缩包",
+      "group": "归档",
+      "icon": "archive-pack",
+      "order": 40,
+      "description": "将选定文件或文件夹打包为 ZIP 或 TAR.GZ，支持压缩级别设定。",
+      "selection": {
+        "kind": "any",
+        "min": 1,
+        "max": 10000
+      },
+      "parameters": [
+        {
+          "key": "format",
+          "label": "归档格式",
+          "type": "select",
+          "default": "ZIP",
+          "options": [
+            "ZIP",
+            "TAR.GZ"
+          ]
+        },
+        {
+          "key": "level",
+          "label": "压缩级别",
+          "type": "select",
+          "default": "标准压缩",
+          "options": [
+            "标准压缩",
+            "极限压缩",
+            "仅存储不压缩"
+          ]
+        },
+        {
+          "key": "archiveName",
+          "label": "压缩包名称（可选）",
+          "type": "text",
+          "default": "",
+          "hint": "留空自动以首个项目或父目录命名。"
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "core.archive.extract",
+      "title": "智能解压到文件夹",
+      "group": "归档",
+      "icon": "archive-extract",
+      "order": 41,
+      "description": "安全解压 ZIP / TAR / TAR.GZ（含 7z/RAR 适配器），自动防套娃并检查路径穿越。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 100,
+        "extensions": [
+          ".zip",
+          ".tar",
+          ".gz",
+          ".tgz",
+          ".7z",
+          ".rar"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "folderMode",
+          "label": "目录策略",
+          "type": "select",
+          "default": "智能独立文件夹",
+          "options": [
+            "智能独立文件夹",
+            "始终新建同名文件夹",
+            "直接释放到当前目录"
+          ]
+        },
+        {
+          "key": "outputFolder",
+          "label": "目标文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    }
+  ]
+}

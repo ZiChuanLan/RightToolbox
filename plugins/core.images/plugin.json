@@ -1,0 +1,210 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.images",
+  "name": "图片工具",
+  "description": "通过 Windows WIC 与内置编码器离线压缩、转格式、生成 ICO 图标、调整尺寸与清除 EXIF。",
+  "permissions": [
+    "fs.read",
+    "fs.write"
+  ],
+  "commands": [
+    {
+      "id": "core.images.compress",
+      "title": "图片压缩",
+      "group": "图片",
+      "icon": "image-compress",
+      "order": 30,
+      "description": "压缩体积并输出为 JPEG，支持质量滑块、最长边限制与移除拍摄隐私信息。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".jpg",
+          ".jpeg",
+          ".png",
+          ".bmp",
+          ".tif",
+          ".tiff",
+          ".webp",
+          ".gif",
+          ".ico"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "quality",
+          "label": "JPEG 质量",
+          "type": "number",
+          "default": "75",
+          "min": 10,
+          "max": 100
+        },
+        {
+          "key": "maxEdge",
+          "label": "最长边（像素）",
+          "type": "number",
+          "default": "1920",
+          "min": 0,
+          "max": 16384,
+          "hint": "0 表示不缩放；不会放大小图。"
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": "",
+          "hint": "留空保存到原文件夹；始终保留原件。"
+        }
+      ]
+    },
+    {
+      "id": "core.images.convert",
+      "title": "图片转格式 / 转 ICO",
+      "group": "图片",
+      "icon": "image-convert",
+      "order": 31,
+      "description": "互转 PNG / JPEG / ICO 多分辨率图标 / BMP / TIFF / WEBP，保留原图。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".jpg",
+          ".jpeg",
+          ".png",
+          ".bmp",
+          ".tif",
+          ".tiff",
+          ".webp",
+          ".gif",
+          ".ico"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "format",
+          "label": "目标格式",
+          "type": "select",
+          "default": "PNG",
+          "options": [
+            "PNG",
+            "JPEG",
+            "ICO",
+            "BMP",
+            "TIFF",
+            "WEBP"
+          ]
+        },
+        {
+          "key": "quality",
+          "label": "JPEG / WEBP 质量",
+          "type": "number",
+          "default": "85",
+          "min": 10,
+          "max": 100
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": "",
+          "hint": "ICO 格式将自动打包 16/32/48/256 多尺寸图标。"
+        }
+      ]
+    },
+    {
+      "id": "core.images.resize",
+      "title": "图片调整尺寸",
+      "group": "图片",
+      "icon": "image-resize",
+      "order": 32,
+      "description": "按百分比或固定像素等比缩放图片，保持原格式或指定导出。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".jpg",
+          ".jpeg",
+          ".png",
+          ".bmp",
+          ".tif",
+          ".tiff",
+          ".webp",
+          ".gif"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "scaleMode",
+          "label": "缩放方式",
+          "type": "select",
+          "default": "按百分比",
+          "options": [
+            "按百分比",
+            "限制最长边(像素)",
+            "限制宽度(像素)",
+            "限制高度(像素)"
+          ]
+        },
+        {
+          "key": "value",
+          "label": "数值（% 或 px）",
+          "type": "number",
+          "default": "50",
+          "min": 5,
+          "max": 16384
+        },
+        {
+          "key": "format",
+          "label": "输出格式",
+          "type": "select",
+          "default": "保持原格式",
+          "options": [
+            "保持原格式",
+            "PNG",
+            "JPEG"
+          ]
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "core.images.strip-exif",
+      "title": "清除图片隐私元数据",
+      "group": "图片",
+      "icon": "image-exif",
+      "order": 33,
+      "description": "剔除拍摄设备、时间与 GPS 定位等 EXIF 信息，生成干净副本。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".jpg",
+          ".jpeg",
+          ".png",
+          ".tif",
+          ".tiff"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    }
+  ]
+}

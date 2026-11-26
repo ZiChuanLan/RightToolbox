@@ -1,0 +1,937 @@
+<Window x:Class="RightToolbox.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="RightToolbox · 文件工具箱" Width="1140" Height="780" MinWidth="880" MinHeight="640"
+        Icon="pack://application:,,,/Assets/RightToolbox.ico"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize" UseLayoutRounding="True"
+        Background="{DynamicResource CanvasBg}" AllowDrop="True"
+        Drop="OnDropFiles" DragOver="OnDragOverFiles" DragLeave="OnWindowDragLeave"
+        Closing="OnWindowClosing" StateChanged="OnWindowStateChanged" SizeChanged="OnWindowSizeChanged">
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+
+  <Border x:Name="WindowFrame" Background="{DynamicResource CanvasBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="40"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="30"/>
+      </Grid.RowDefinitions>
+
+      <!-- Top Window Title Bar -->
+      <Border Grid.Row="0" Background="{DynamicResource RailBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+            <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource Accent}" VerticalAlignment="Center">
+              <Path Data="M4.5,6.5 L11.5,6.5 M4.5,9.5 L9.5,9.5 M11.5,9.5 L12.5,11.5"
+                    Width="12" Height="12" Stretch="Uniform"
+                    Stroke="#FFFFFF" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Border>
+            <TextBlock Text="RightToolbox" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="v0.2.0" Style="{StaticResource MonoText}" FontSize="10.5"/>
+            </Border>
+          </StackPanel>
+
+          <TextBlock x:Name="WindowContextSummary" Grid.Column="1" Text="右键菜单工具箱 · 准备就绪"
+                     FontSize="11.5" Foreground="{DynamicResource TextMuted}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <Button Style="{StaticResource WindowButton}" Width="86" Click="OnOpenQuickWindow" ToolTip="弹出快捷工具箱浮窗" AutomationProperties.Name="弹出快捷浮窗">
+              <StackPanel Orientation="Horizontal">
+                <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconQuick}" Stroke="{DynamicResource AccentText}" Margin="0,0,4,0"/>
+                <TextBlock Text="快捷浮窗" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Style="{StaticResource WindowButton}" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化">
+              <Path Data="M0,0 L10,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2"/>
+            </Button>
+            <Button Style="{StaticResource WindowButton}" Click="Maximize_Click" ToolTip="最大化 / 还原" AutomationProperties.Name="最大化">
+              <Path x:Name="MaximizeGlyph" Data="M0,0 L9,0 L9,9 L0,9 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2"/>
+            </Button>
+            <Button Style="{StaticResource CloseWindowButton}" Click="Close_Click" ToolTip="关闭" AutomationProperties.Name="关闭">
+              <Path Data="M0,0 L9,9 M9,0 L0,9" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2"/>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Main Body: Left Navigation Rail + Tab Pages -->
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="184"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Navigation Rail -->
+        <Border Grid.Column="0" Background="{DynamicResource RailBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,1,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,12,0,0">
+              <RadioButton x:Name="NavToolbox" GroupName="NavRail" Style="{StaticResource NavButton}" Tag="{StaticResource IconToolbox}" IsChecked="True" Checked="OnNavChecked" AutomationProperties.Name="工具箱">
+                <TextBlock Text="工具箱"/>
+              </RadioButton>
+
+              <RadioButton x:Name="NavPlugins" GroupName="NavRail" Style="{StaticResource NavButton}" Tag="{StaticResource IconPlugins}" Checked="OnNavChecked" AutomationProperties.Name="插件">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="插件" VerticalAlignment="Center"/>
+                  <Border x:Name="PluginCountBadge" Grid.Column="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="9" Padding="6,1" VerticalAlignment="Center">
+                    <TextBlock x:Name="PluginCountText" Text="0" Style="{StaticResource MonoText}" FontSize="10.5"/>
+                  </Border>
+                </Grid>
+              </RadioButton>
+
+              <RadioButton x:Name="NavJobs" GroupName="NavRail" Style="{StaticResource NavButton}" Tag="{StaticResource IconJobs}" Checked="OnNavChecked" AutomationProperties.Name="任务">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="任务" VerticalAlignment="Center"/>
+                  <Border x:Name="JobCountBadge" Grid.Column="1" Background="{DynamicResource AccentSoft}" CornerRadius="9" Padding="6,1" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock x:Name="JobCountText" Text="0" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold"/>
+                  </Border>
+                </Grid>
+              </RadioButton>
+
+              <RadioButton x:Name="NavSettings" GroupName="NavRail" Style="{StaticResource NavButton}" Tag="{StaticResource IconSettings}" Checked="OnNavChecked" AutomationProperties.Name="设置">
+                <TextBlock Text="设置"/>
+              </RadioButton>
+            </StackPanel>
+
+            <!-- Rail Footer: Theme Polarity Switch + Scope -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="10,0,10,12">
+              <Border Height="1" Background="{DynamicResource BorderHairline}" Margin="4,0,4,10"/>
+              <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="3">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <RadioButton x:Name="ThemeLightRail" Grid.Column="0" GroupName="RailTheme" Style="{StaticResource SegmentOption}" IsChecked="True" Checked="OnThemeChecked" Tag="light">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconSun}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Margin="0,0,5,0"/>
+                      <TextBlock Text="浅色" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton x:Name="ThemeDarkRail" Grid.Column="1" GroupName="RailTheme" Style="{StaticResource SegmentOption}" Checked="OnThemeChecked" Tag="dark">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconMoon}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Margin="0,0,5,0"/>
+                      <TextBlock Text="深色" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </RadioButton>
+                </Grid>
+              </Border>
+              <TextBlock Text="MIT 开源 · 纯本地处理" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+            </StackPanel>
+
+            <Grid/>
+          </DockPanel>
+        </Border>
+
+        <!-- Content Pages -->
+        <TabControl x:Name="Pages" Grid.Column="1" Style="{StaticResource PageHost}" BorderThickness="0" Background="Transparent" SelectionChanged="OnPageChanged">
+
+          <!-- PAGE 0: 工具箱 -->
+          <TabItem Header="工具箱">
+            <Grid Background="{DynamicResource CanvasBg}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+
+              <!-- Tool Catalog Column -->
+              <Border Grid.Column="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Top" Margin="12,12,12,8">
+                    <Grid>
+                      <TextBox x:Name="ToolSearch" Tag="搜索工具或分组…" Padding="32,0,28,0" AutomationProperties.Name="查找工具" TextChanged="OnSearchChanged"/>
+                      <Path Style="{StaticResource StrokeIcon}" Width="14" Height="14" Data="{StaticResource IconSearch}" Stroke="{DynamicResource TextMuted}" HorizontalAlignment="Left" Margin="10,0,0,0" IsHitTestVisible="False"/>
+                      <Button x:Name="ClearSearchButton" Style="{StaticResource IconGhost}" Width="24" Height="24" HorizontalAlignment="Right" Margin="0,0,5,0" Visibility="Collapsed" Click="OnClearSearch" ToolTip="清空搜索" AutomationProperties.Name="清空搜索">
+                        <Path Style="{StaticResource StrokeIcon}" Width="11" Height="11" Data="{StaticResource IconClose}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                      </Button>
+                    </Grid>
+                    <Grid Margin="2,10,2,2">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <CheckBox x:Name="OnlyApplicable" Content="仅显示适用工具" IsChecked="True" Click="OnFilterChanged" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="ToolCountBadge" Grid.Column="1" Text="0 / 0" Style="{StaticResource MonoText}" FontSize="11" VerticalAlignment="Center"/>
+                    </Grid>
+                  </StackPanel>
+
+                  <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BorderHairline}"/>
+
+                  <Grid>
+                    <ListBox x:Name="ToolList"
+                             BorderThickness="0" Background="Transparent"
+                             Padding="0,6"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ItemContainerStyle="{StaticResource ToolItem}"
+                             SelectionChanged="OnToolChanged"
+                             AutomationProperties.Name="可用工具列表">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate>
+                          <Grid Opacity="{Binding ItemOpacity}">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto"/>
+                              <ColumnDefinition Width="*"/>
+                              <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="CatBadge" Grid.Column="0" Width="30" Height="30" CornerRadius="7" Background="{DynamicResource CatDefaultBg}" VerticalAlignment="Center" Margin="0,0,10,0">
+                              <Path x:Name="CatGlyph" Style="{StaticResource StrokeIcon}" Width="14" Height="14" Data="{Binding IconGeometry}" Stroke="{DynamicResource CatDefaultFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                              <Grid>
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="*"/>
+                                  <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Command.Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                <Border Grid.Column="1" Visibility="{Binding RecommendedVisibility}" Background="{DynamicResource AccentSoft}" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                  <TextBlock Text="推荐" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"/>
+                                </Border>
+                              </Grid>
+                              <TextBlock Text="{Binding Command.Description}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="4" Padding="6,2" VerticalAlignment="Top" Margin="0,1,0,0">
+                              <TextBlock Text="{Binding Command.Group}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
+                            </Border>
+                          </Grid>
+                          <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Group}" Value="文件">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatFileBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatFileFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="安全">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatSecurityBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatSecurityFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="图片">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatImageBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatImageFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="归档">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatArchiveBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatArchiveFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="音视频">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatVideoBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatVideoFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="视频">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatVideoBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatVideoFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="文档">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatDocBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatDocFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="文本">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatTextBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatTextFg}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Group}" Value="传输">
+                              <Setter TargetName="CatBadge" Property="Background" Value="{DynamicResource CatTransferBg}"/>
+                              <Setter TargetName="CatGlyph" Property="Stroke" Value="{DynamicResource CatTransferFg}"/>
+                            </DataTrigger>
+                          </DataTemplate.Triggers>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel x:Name="NoTools" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                      <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource SurfaceSubtle}" HorizontalAlignment="Center" Margin="0,0,0,10">
+                        <Path Style="{StaticResource StrokeIcon}" Width="16" Height="16" Data="{StaticResource IconSearch}" Stroke="{DynamicResource TextMuted}"/>
+                      </Border>
+                      <TextBlock Text="没有匹配的工具" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                      <TextBlock Text="当前选区或关键词下无可用项。" Style="{StaticResource MutedText}" TextAlignment="Center" Margin="0,4,0,12"/>
+                      <Button Content="显示全部工具" Height="28" Padding="12,0" Margin="0" HorizontalAlignment="Center" Click="OnResetToolFilter"/>
+                    </StackPanel>
+                  </Grid>
+                </DockPanel>
+              </Border>
+
+              <!-- Right Work Area -->
+              <Grid Grid.Column="1" Margin="16,14,16,14">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Card 1: Selection & Drop Tray -->
+                <Border Grid.Row="0" Style="{StaticResource SurfaceCard}">
+                  <StackPanel>
+                    <Grid Margin="16,10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                          <Path Style="{StaticResource StrokeIcon}" Width="15" Height="15" Data="{StaticResource IconFolder}" Stroke="{DynamicResource Accent}" Margin="0,0,8,0"/>
+                          <TextBlock x:Name="SelectionLabel" Text="尚未选择文件" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SelectionHint" Grid.Column="1" Text="支持拖放或从资源管理器右键进入" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0" TextTrimming="CharacterEllipsis"/>
+                      </Grid>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Click="OnAddFiles" Height="29" Padding="10,0">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconPlus}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,5,0"/>
+                            <TextBlock Text="添加文件" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </Button>
+                        <Button Click="OnAddFolders" Height="29" Padding="10,0">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconFolder}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,5,0"/>
+                            <TextBlock Text="添加文件夹" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </Button>
+                        <Button x:Name="ClearFilesButton" Content="清空" Click="OnClearFiles" Height="29" Padding="10,0" Margin="0" IsEnabled="False"/>
+                      </StackPanel>
+                    </Grid>
+
+                    <!-- Empty Drop Target -->
+                    <Border x:Name="DropHint" Margin="14,0,14,14" Height="82" CornerRadius="8" Background="{DynamicResource SurfaceSubtle}" Cursor="Hand"
+                            MouseLeftButtonUp="OnDropHintClick" DragEnter="OnDropZoneDragEnter" DragLeave="OnDropZoneDragLeave">
+                      <Grid>
+                        <Rectangle x:Name="DropDashedRect" RadiusX="8" RadiusY="8" Stroke="{DynamicResource BorderControl}" StrokeDashArray="4 3" StrokeThickness="1.2" IsHitTestVisible="False"/>
+                        <Grid VerticalAlignment="Center" Margin="18,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                          </Grid.ColumnDefinitions>
+                          <Border Grid.Column="0" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource AccentSoft}" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <Path Style="{StaticResource StrokeIcon}" Width="17" Height="17" Data="{StaticResource IconUpload}" Stroke="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          </Border>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="拖放文件或文件夹到此处，或点击选择" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="支持多选与混合类型，系统将按完整选区匹配左侧可用工具。" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                          </StackPanel>
+                        </Grid>
+                      </Grid>
+                    </Border>
+
+                    <!-- Selected Files Table -->
+                    <Border x:Name="FileListFrame" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" ClipToBounds="True" Visibility="Collapsed">
+                      <DataGrid x:Name="FileList" MaxHeight="114" AutomationProperties.Name="已选择的文件">
+                        <DataGrid.Columns>
+                          <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="1.6*"/>
+                          <DataGridTextColumn Header="类型" Binding="{Binding Kind}" Width="82"/>
+                          <DataGridTextColumn Header="完整路径" Binding="{Binding Path}" Width="2.6*">
+                            <DataGridTextColumn.ElementStyle>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                                <Setter Property="FontSize" Value="11.5"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding Path}"/>
+                              </Style>
+                            </DataGridTextColumn.ElementStyle>
+                          </DataGridTextColumn>
+                          <DataGridTemplateColumn Width="46">
+                            <DataGridTemplateColumn.CellTemplate>
+                              <DataTemplate>
+                                <Button Style="{StaticResource IconGhost}" Width="24" Height="24" Padding="0" Click="OnRemoveSingleFile" ToolTip="从选区移除" AutomationProperties.Name="移除文件">
+                                  <Path Style="{StaticResource StrokeIcon}" Width="11" Height="11" Data="{StaticResource IconClose}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </Button>
+                              </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                          </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                      </DataGrid>
+                    </Border>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card 2: Selected Tool Configuration & Execution -->
+                <Border Grid.Row="1" Style="{StaticResource SurfaceCard}" Margin="0,12,0,0">
+                  <StackPanel>
+                    <Grid Margin="16,12">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Border x:Name="SelectedToolIconBadge" Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource CatFileBg}" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Path x:Name="SelectedToolIconGlyph" Style="{StaticResource StrokeIcon}" Width="17" Height="17" Data="{StaticResource IconFile}" Stroke="{DynamicResource CatFileFg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock x:Name="ToolTitle" Text="选择一个工具" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                          <Border x:Name="ToolGroupBadge" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="ToolGroupText" Text="文件" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                          </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="ToolDescription" Style="{StaticResource CaptionText}" Margin="0,3,0,0"/>
+                      </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource BorderHairline}"/>
+
+                    <Grid Margin="16,12,16,8">
+                      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="226">
+                        <StackPanel x:Name="ParameterPanel" Margin="0,0,4,2"/>
+                      </ScrollViewer>
+                      <TextBlock x:Name="NoParamsHint" Text="此工具无需额外参数，选择目标文件后即可直接运行。" Style="{StaticResource MutedText}" Margin="0,2,0,6" Visibility="Collapsed"/>
+                    </Grid>
+
+                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" Padding="16,10">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ToolSafetyNote" Grid.Column="0" Text="转换默认保留原件 · 重命名需预览确认且支持撤销"
+                                   FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                          <Button x:Name="PreviewAgain" Content="重新预览" Click="OnPreviewAgain" Visibility="Collapsed" Height="32"/>
+                          <Button x:Name="ExecuteButton" Style="{StaticResource Primary}" Click="OnExecute" Height="32" Padding="16,0" Margin="0">
+                            <StackPanel Orientation="Horizontal">
+                              <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconPlay}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                              <TextBlock x:Name="ExecuteButtonText" Text="执行工具" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card 3: Output / Preview Table -->
+                <Border Grid.Row="2" Style="{StaticResource SurfaceCard}" Margin="0,12,0,0" ClipToBounds="True">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="16,9">
+                      <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock x:Name="ResultLabel" Text="处理结果 / 预览" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                          <Border x:Name="ResultCountBadge" Background="{DynamicResource AccentSoft}" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock x:Name="ResultCountText" Text="0 项" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource AccentText}" FontWeight="SemiBold"/>
+                          </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                          <Button x:Name="LocateOutputButton" Height="28" Padding="9,0" Margin="0,0,6,0" Click="OnLocateOutput" IsEnabled="False" ToolTip="在资源管理器中定位并选中输出文件">
+                            <StackPanel Orientation="Horizontal">
+                              <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconFolderLocate}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,4,0"/>
+                              <TextBlock Text="定位文件" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                          <Button x:Name="OpenOutputButton" Height="28" Padding="9,0" Margin="0,0,6,0" Click="OnOpenOutput" IsEnabled="False" ToolTip="使用系统默认程序打开输出文件">
+                            <StackPanel Orientation="Horizontal">
+                              <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconOpenExternal}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,4,0"/>
+                              <TextBlock Text="打开输出" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                          <Button x:Name="UseOutputsButton" Height="28" Padding="9,0" Margin="0,0,6,0" Click="OnUseOutputsAsSelection" IsEnabled="False" ToolTip="将输出文件放入上方待处理选区以便连续处理">
+                            <StackPanel Orientation="Horizontal">
+                              <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconNextStep}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,4,0"/>
+                              <TextBlock Text="继续处理" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                          <Button x:Name="CopyResultsButton" Height="28" Padding="10,0" Margin="0" Click="OnCopyResults" IsEnabled="False">
+                            <StackPanel Orientation="Horizontal">
+                              <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconCopy}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,5,0"/>
+                              <TextBlock Text="复制结果" VerticalAlignment="Center"/>
+                            </StackPanel>
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                      <DataGrid x:Name="Results" AutomationProperties.Name="处理结果与预览" MouseDoubleClick="OnResultDoubleClick">
+                        <DataGrid.Columns>
+                          <DataGridTextColumn Header="原项" Binding="{Binding Source}" Width="1.1*"/>
+                          <DataGridTextColumn Header="结果 / 新名称" Binding="{Binding Target}" Width="2*">
+                            <DataGridTextColumn.ElementStyle>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding Target}"/>
+                              </Style>
+                            </DataGridTextColumn.ElementStyle>
+                          </DataGridTextColumn>
+                          <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="88"/>
+                          <DataGridTextColumn Header="详情" Binding="{Binding Detail}" Width="1.3*">
+                            <DataGridTextColumn.ElementStyle>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding Detail}"/>
+                              </Style>
+                            </DataGridTextColumn.ElementStyle>
+                          </DataGridTextColumn>
+                        </DataGrid.Columns>
+                      </DataGrid>
+
+                      <Grid Margin="0,34,0,0" IsHitTestVisible="False">
+                        <StackPanel x:Name="ResultsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20,10">
+                          <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource SurfaceSubtle}" HorizontalAlignment="Center" Margin="0,0,0,8">
+                            <Path Style="{StaticResource StrokeIcon}" Width="15" Height="15" Data="{StaticResource IconCheck}" Stroke="{DynamicResource TextMuted}"/>
+                          </Border>
+                          <TextBlock Text="暂无执行结果" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                          <TextBlock Text="选择文件并运行上方工具后，逐项处理结果或重命名预览会列在这里。" Style="{StaticResource MutedText}" TextAlignment="Center" Margin="0,3,0,0"/>
+                        </StackPanel>
+                      </Grid>
+                    </Grid>
+                  </Grid>
+                </Border>
+              </Grid>
+            </Grid>
+          </TabItem>
+
+          <!-- PAGE 1: 插件 -->
+          <TabItem Header="插件">
+            <Grid Background="{DynamicResource CanvasBg}" Margin="22,18,22,18">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <TextBlock Text="插件管理与社区市场" Style="{StaticResource PageTitle}"/>
+                  <TextBlock Text="启用或停用内置模块、导入本地扩展包 (.zip/目录)，或从开源社区插件仓库一键安装与更新。" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,10,0">
+                    <StackPanel Orientation="Horizontal">
+                      <RadioButton x:Name="PluginsInstalledTab" GroupName="PluginsSubTab" Style="{StaticResource SegmentOption}" IsChecked="True" Checked="OnPluginsSubTabChanged" MinWidth="78">
+                        <TextBlock Text="已安装" VerticalAlignment="Center"/>
+                      </RadioButton>
+                      <RadioButton x:Name="PluginsMarketTab" GroupName="PluginsSubTab" Style="{StaticResource SegmentOption}" Checked="OnPluginsSubTabChanged" MinWidth="88">
+                        <TextBlock Text="社区市场" VerticalAlignment="Center"/>
+                      </RadioButton>
+                    </StackPanel>
+                  </Border>
+                  <StackPanel x:Name="InstalledActionsPanel" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource Primary}" Click="OnImportPluginZip">
+                      <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconPlus}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                        <TextBlock Text="导入 ZIP 包" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                    <Button Click="OnImportPlugin">
+                      <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconFolder}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                        <TextBlock Text="导入目录" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                    <Button Click="OnReloadPlugins">
+                      <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconRefresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                        <TextBlock Text="刷新" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                    <Button x:Name="RemovePluginButton" Style="{StaticResource DangerSecondary}" Click="OnRemovePlugin" Margin="0" IsEnabled="False">
+                      <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconTrash}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                        <TextBlock Text="卸载所选" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+
+              <!-- Installed Plugins View -->
+              <Border x:Name="InstalledPluginsCard" Grid.Row="1" Style="{StaticResource SurfaceCard}" ClipToBounds="True">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <DataGrid x:Name="PluginList" Grid.Row="0" IsReadOnly="False" SelectionChanged="OnPluginSelectionChanged" AutomationProperties.Name="已安装的插件">
+                    <DataGrid.Columns>
+                      <DataGridTemplateColumn Header="启用" Width="64">
+                        <DataGridTemplateColumn.HeaderStyle>
+                          <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ColHead}">
+                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                          </Style>
+                        </DataGridTemplateColumn.HeaderStyle>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" Checked="OnPluginEnabledChanged" Unchecked="OnPluginEnabledChanged"/>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <DataGridTextColumn Header="插件名称" Binding="{Binding Name}" Width="1.6*" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                          </Style>
+                        </DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="版本" Binding="{Binding Version}" Width="82" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                            <Setter Property="FontSize" Value="11.5"/>
+                          </Style>
+                        </DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="运行方式" Binding="{Binding Runtime}" Width="92" IsReadOnly="True"/>
+                      <DataGridTextColumn Header="许可证" Binding="{Binding License}" Width="76" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                            <Setter Property="FontSize" Value="11.5"/>
+                          </Style>
+                        </DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="说明" Binding="{Binding Description}" Width="3.3*" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                            <Setter Property="ToolTip" Value="{Binding Description}"/>
+                          </Style>
+                        </DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                  <Border Grid.Row="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,1,0,0" Padding="14,10">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBlock x:Name="PluginNotice" Style="{StaticResource MonoText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                      <Button Grid.Column="1" Content="打开插件目录" Height="28" Padding="10,0" Margin="0" Click="OnOpenPluginsFolder"/>
+                    </Grid>
+                  </Border>
+                </Grid>
+              </Border>
+
+              <!-- Community Market View -->
+              <Border x:Name="MarketPluginsCard" Grid.Row="1" Style="{StaticResource SurfaceCard}" ClipToBounds="True" Visibility="Collapsed">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+
+                  <Border Grid.Row="0" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,0,0,1" Padding="14,10">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="插件仓库" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                      <TextBox x:Name="MarketSourceBox" Grid.Column="1" Height="30" Margin="8,0,8,0"
+                               Tag="GitHub 仓库（如 owner/righttoolbox-plugins）或本地仓库目录"
+                               ToolTip="支持 GitHub 仓库地址、owner/repo 简写、或本地 righttoolbox-plugins 文件夹路径"/>
+                      <Button Grid.Column="2" Content="选本地仓库" Height="30" Padding="10,0" Click="OnPickLocalMarketRepo"/>
+                      <Button x:Name="SyncMarketButton" Grid.Column="3" Style="{StaticResource Primary}" Height="30" Padding="12,0" Click="OnSyncMarket">
+                        <StackPanel Orientation="Horizontal">
+                          <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconRefresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,5,0"/>
+                          <TextBlock Text="同步目录" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
+                      <TextBox x:Name="MarketSearchBox" Grid.Column="4" Width="176" Height="30" Margin="4,0,0,0" Tag="搜索市场插件…" TextChanged="OnMarketSearchChanged"/>
+                    </Grid>
+                  </Border>
+
+                  <Grid Grid.Row="1">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="14,12">
+                      <ItemsControl x:Name="MarketList">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,10">
+                              <Grid>
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="Auto"/>
+                                  <ColumnDefinition Width="*"/>
+                                  <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Width="38" Height="38" CornerRadius="8" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" VerticalAlignment="Top" Margin="0,2,12,0">
+                                  <Path Style="{StaticResource StrokeIcon}" Width="17" Height="17" Data="{Binding IconGeometry}" Stroke="{DynamicResource AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                  <WrapPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Id}" Style="{StaticResource MonoText}" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                      <TextBlock Text="{Binding VersionBadge}" Style="{StaticResource MonoText}" FontSize="10.5"/>
+                                    </Border>
+                                    <Border Background="{DynamicResource AccentSoft}" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="{Binding LanguageVisibility}">
+                                      <TextBlock Text="{Binding Language}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource AccentText}"/>
+                                    </Border>
+                                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                      <TextBlock Text="{Binding Group}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
+                                    </Border>
+                                    <Border Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                      <TextBlock Text="{Binding License}" Style="{StaticResource MonoText}" FontSize="10.5"/>
+                                    </Border>
+                                  </WrapPanel>
+                                  <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource TextSecondary}" FontSize="12.5" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                  <TextBlock Text="{Binding MetaLine}" Style="{StaticResource MutedText}" FontSize="11.5" Margin="0,5,0,0"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                  <Border CornerRadius="6" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center"
+                                          Background="{DynamicResource SuccessSoft}" Visibility="{Binding InstalledBadgeVisibility}">
+                                    <TextBlock Text="已安装" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessText}"/>
+                                  </Border>
+                                  <Button Content="{Binding ActionLabel}"
+                                          IsEnabled="{Binding CanAct}"
+                                          Visibility="{Binding ActionVisibility}"
+                                          Click="OnMarketItemAction"
+                                          Tag="{Binding}"
+                                          Height="30" Padding="14,0" Margin="0">
+                                    <Button.Style>
+                                      <Style TargetType="Button" BasedOn="{StaticResource Primary}">
+                                        <Style.Triggers>
+                                          <DataTrigger Binding="{Binding CanAct}" Value="False">
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderHairline}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
+                                          </DataTrigger>
+                                        </Style.Triggers>
+                                      </Style>
+                                    </Button.Style>
+                                  </Button>
+                                  <Button Content="卸载"
+                                          Style="{StaticResource DangerSecondary}"
+                                          Visibility="{Binding UninstallVisibility}"
+                                          Click="OnMarketItemUninstall"
+                                          Tag="{Binding}"
+                                          Height="30" Padding="10,0" Margin="8,0,0,0"/>
+                                </StackPanel>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel x:Name="MarketEmptyHint" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                      <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource SurfaceSubtle}" HorizontalAlignment="Center" Margin="0,0,0,10">
+                        <Path Style="{StaticResource StrokeIcon}" Width="18" Height="18" Data="{StaticResource IconPlugins}" Stroke="{DynamicResource TextMuted}"/>
+                      </Border>
+                      <TextBlock x:Name="MarketEmptyTitle" Text="点击「同步目录」加载社区插件" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                      <TextBlock x:Name="MarketEmptyDesc" Text="支持读取 GitHub 开源插件仓库或本地 righttoolbox-plugins 目录，安装前自动校验 SHA-256。" Style="{StaticResource MutedText}" TextAlignment="Center" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <Border Grid.Row="2" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,1,0,0" Padding="14,10">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <TextBlock x:Name="MarketStatusText" Text="市场就绪 · 所有下载包在解包前均校验 SHA-256 与清单" Style="{StaticResource MonoText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                      <Button Grid.Column="1" Content="打开插件目录" Height="28" Padding="10,0" Margin="0" Click="OnOpenPluginsFolder"/>
+                    </Grid>
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
+          </TabItem>
+
+          <!-- PAGE 2: 任务 -->
+          <TabItem Header="任务">
+            <Grid Background="{DynamicResource CanvasBg}" Margin="22,18,22,18">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <TextBlock Text="任务队列" Style="{StaticResource PageTitle}"/>
+                  <TextBlock Text="单队列串行执行，避免并发修改同一批文件；点击任意已完成任务可回看逐项输出。" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="CancelJobButton" Style="{StaticResource DangerSecondary}" Click="OnCancelJob" IsEnabled="False">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource StrokeIcon}" Width="12" Height="12" Data="{StaticResource IconClose}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                      <TextBlock Text="取消所选任务" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                  <Button x:Name="UndoButton" Click="OnUndo" IsEnabled="False" Margin="0">
+                    <StackPanel Orientation="Horizontal">
+                      <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconUndo}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,6,0"/>
+                      <TextBlock Text="撤销最近重命名" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Grid>
+
+              <Border Grid.Row="1" Style="{StaticResource SurfaceCard}" ClipToBounds="True">
+                <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                  </Grid.RowDefinitions>
+                  <DataGrid x:Name="JobList" Grid.Row="0" SelectionChanged="OnJobSelected" AutomationProperties.Name="任务队列">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="时间" Binding="{Binding Created}" Width="92">
+                        <DataGridTextColumn.ElementStyle>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                            <Setter Property="FontSize" Value="12"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
+                          </Style>
+                        </DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="工具" Binding="{Binding Title}" Width="190">
+                        <DataGridTextColumn.ElementStyle>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                          </Style>
+                        </DataGridTextColumn.ElementStyle>
+                      </DataGridTextColumn>
+                      <DataGridTextColumn Header="状态" Binding="{Binding State}" Width="96"/>
+                      <DataGridTextColumn Header="摘要" Binding="{Binding Summary}" Width="*"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+
+                  <StackPanel x:Name="JobsEmpty" Grid.Row="0" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                    <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource SurfaceSubtle}" HorizontalAlignment="Center" Margin="0,0,0,10">
+                      <Path Style="{StaticResource StrokeIcon}" Width="18" Height="18" Data="{StaticResource IconJobs}" Stroke="{DynamicResource TextMuted}"/>
+                    </Border>
+                    <TextBlock Text="暂无执行记录" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="在工具箱或右键菜单执行任意工具后，排队状态、处理结果和可撤销记录会显示在这里。" Style="{StaticResource MutedText}" TextAlignment="Center" Margin="0,4,0,0"/>
+                  </StackPanel>
+
+                  <Border Grid.Row="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,1,0,0" Padding="14,10">
+                    <TextBlock Text="重命名提交阶段短暂禁用取消；完成后可一键撤销，撤销前会重新校验文件大小与时间戳。" Style="{StaticResource MutedText}" FontSize="11.5"/>
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
+          </TabItem>
+
+          <!-- PAGE 3: 设置 -->
+          <TabItem Header="设置">
+            <ScrollViewer Background="{DynamicResource CanvasBg}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="22,18,22,24" MaxWidth="780" HorizontalAlignment="Stretch">
+                <TextBlock Text="设置" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="管理右键菜单集成、界面主题、窗口托盘和外部引擎目录。" Style="{StaticResource CaptionText}" Margin="0,4,0,16"/>
+
+                <!-- Card: Theme -->
+                <Border Style="{StaticResource SurfaceCard}" Padding="18,16" Margin="0,0,0,12">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                      <TextBlock Text="界面外观" Style="{StaticResource SectionTitle}"/>
+                      <TextBlock Text="在浅色日光工作台与深色石墨工作台之间即时切换。" Style="{StaticResource CaptionText}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="ThemeLightSetting" GroupName="SettingsTheme" Style="{StaticResource SegmentOption}" IsChecked="True" Checked="OnThemeChecked" Tag="light" Width="92">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconSun}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Margin="0,0,5,0"/>
+                            <TextBlock Text="浅色" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ThemeDarkSetting" GroupName="SettingsTheme" Style="{StaticResource SegmentOption}" Checked="OnThemeChecked" Tag="dark" Width="92">
+                          <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource StrokeIcon}" Width="13" Height="13" Data="{StaticResource IconMoon}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Margin="0,0,5,0"/>
+                            <TextBlock Text="深色" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </RadioButton>
+                      </StackPanel>
+                    </Border>
+                  </Grid>
+                </Border>
+
+                <!-- Card: Shell Context Menu -->
+                <Border Style="{StaticResource SurfaceCard}" Padding="18,16" Margin="0,0,0,12">
+                  <StackPanel>
+                    <Grid>
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="资源管理器右键菜单" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                        <Border x:Name="MenuStatusBadge" Background="{DynamicResource SurfaceSubtle}" CornerRadius="5" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                          <TextBlock x:Name="MenuStatusText" Text="未安装" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
+                        </Border>
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Text="仅写入当前用户（HKCU），无需管理员权限，不劫持系统新菜单。通过原生 IExplorerCommand 动态识别当前选中文件后缀并隐藏无关项，各功能配备独立图标与快捷浮窗入口。" Style="{StaticResource CaptionText}" Margin="0,6,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                      <Button Content="安装 / 更新右键菜单" Style="{StaticResource Primary}" Click="OnInstallMenu"/>
+                      <Button Content="移除右键菜单" Style="{StaticResource DangerSecondary}" Click="OnUninstallMenu" Margin="0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="MenuState" Style="{StaticResource MonoText}" Margin="0,10,0,0"/>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card: Tray & Behavior -->
+                <Border Style="{StaticResource SurfaceCard}" Padding="18,16" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="窗口与常驻行为" Style="{StaticResource SectionTitle}"/>
+                    <CheckBox x:Name="PreferQuickWindowSetting" Content="从右键菜单启动时优先弹出快捷浮窗（可随时切回完整工作台）" Click="OnQuickWindowSettingChanged" Margin="0,10,0,0"/>
+                    <CheckBox x:Name="QuickWindowTopmostSetting" Content="快捷浮窗默认置顶显示" Click="OnQuickWindowSettingChanged" Margin="0,8,0,0"/>
+                    <CheckBox x:Name="TraySetting" Content="关闭主窗口时最小化到系统托盘（方便右键菜单秒开）" Click="OnTraySettingChanged" Margin="0,8,0,0"/>
+                    <TextBlock Text="不添加开机自启、后台系统服务、提权计划任务或任何遥测上报。" Style="{StaticResource MutedText}" Margin="24,6,0,0"/>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card: Engines & Data Directory -->
+                <Border Style="{StaticResource SurfaceCard}" Padding="18,16" Margin="0,0,0,12">
+                  <StackPanel>
+                    <TextBlock Text="内置引擎与数据目录" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="文件整理/查重/校验/AES-256-GCM 加密锁/ZIP 打包解压/图片压缩转 ICO/图片合并 PDF/文本编码格式化与 LocalSend 局域网自动发现均已内置；音视频压缩转格式与 Office 文档转 PDF 需本机自装 FFmpeg 或 LibreOffice，.7z/.rar 解压自动调用 7-Zip。" Style="{StaticResource CaptionText}" Margin="0,6,0,0"/>
+                    <Grid Margin="0,12,0,0">
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <Border Grid.Column="0" Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,0,10,0">
+                        <TextBlock x:Name="DataLocation" Style="{StaticResource MonoText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                      </Border>
+                      <Button Grid.Column="1" Content="打开数据与插件目录" Click="OnOpenData" Margin="0"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+
+                <!-- Card: Scope & License -->
+                <Border Style="{StaticResource SurfaceCard}" Padding="18,16">
+                  <StackPanel>
+                    <TextBlock Text="关于与开源边界" Style="{StaticResource SectionTitle}" Margin="0,0,0,8"/>
+                    <TextBlock Text="原创代码采用 MIT 协议开源，第三方命令行引擎按各自许可证单独分发。当前提供 Windows x64 原生桌面工作台、动态上下文右键菜单、快捷浮窗模式及支持 UDP 自动发现的 LocalSend v2 局域网直传客户端。" Style="{StaticResource CaptionText}"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+        </TabControl>
+      </Grid>
+
+      <!-- Bottom Status Bar -->
+      <Border Grid.Row="2" Background="{DynamicResource RailBg}" BorderBrush="{DynamicResource BorderHairline}" BorderThickness="0,1,0,0">
+        <Grid Margin="14,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border x:Name="StatusDot" Width="7" Height="7" CornerRadius="3.5" Background="{DynamicResource Success}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Status" Text="就绪" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" AutomationProperties.Name="任务状态"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="纯本地离线" Style="{StaticResource MonoText}" FontSize="11" Margin="0,0,10,0"/>
+            <ProgressBar x:Name="TaskProgress" Width="136" Minimum="0" Maximum="100" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/RightToolbox.Core/RightToolbox.Core.csproj" />
+    <ProjectReference Include="../../src/RightToolbox.Worker/RightToolbox.Worker.csproj" />
+    <ProjectReference Include="../../src/RightToolbox.App/RightToolbox.App.csproj" />
+  </ItemGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+</Project>

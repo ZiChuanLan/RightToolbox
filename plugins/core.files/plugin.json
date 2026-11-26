@@ -1,0 +1,238 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.files",
+  "name": "文件工具",
+  "description": "路径复制、实时预览批量重命名、智能分类归档、查重、目录大小与多算法校验。",
+  "permissions": [
+    "fs.read",
+    "fs.write",
+    "clipboard.write"
+  ],
+  "commands": [
+    {
+      "id": "core.files.copy-paths",
+      "title": "复制文件路径",
+      "group": "文件",
+      "icon": "copy-path",
+      "order": 10,
+      "autoRun": true,
+      "description": "完整路径、文件名、Markdown 链接、JSON 数组或 file URI；一键复制全部选中项。",
+      "selection": {
+        "kind": "any",
+        "min": 1,
+        "max": 10000
+      },
+      "parameters": [
+        {
+          "key": "format",
+          "label": "复制格式",
+          "type": "select",
+          "default": "完整路径",
+          "options": [
+            "完整路径",
+            "仅文件名",
+            "不含扩展名",
+            "所在目录",
+            "Markdown 链接",
+            "file URI",
+            "双反斜杠转义",
+            "JSON 数组"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core.files.rename",
+      "title": "批量重命名",
+      "group": "文件",
+      "icon": "rename",
+      "order": 11,
+      "requiresPreview": true,
+      "livePreview": true,
+      "cancellable": false,
+      "description": "输入即实时预览新文件名；冲突自动停止、失败回滚，支持一键撤销。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 10000
+      },
+      "parameters": [
+        {
+          "key": "pattern",
+          "label": "名称模板",
+          "type": "text",
+          "default": "{stem}_{n}",
+          "required": true,
+          "hint": "可用变量：{stem} 原名 · {n} 序号 · {parent} 父文件夹 · {date} 日期"
+        },
+        {
+          "key": "search",
+          "label": "查找内容",
+          "type": "text",
+          "default": ""
+        },
+        {
+          "key": "replacement",
+          "label": "替换为",
+          "type": "text",
+          "default": ""
+        },
+        {
+          "key": "regex",
+          "label": "使用正则表达式",
+          "type": "toggle",
+          "default": "false"
+        },
+        {
+          "key": "caseMode",
+          "label": "大小写转换",
+          "type": "select",
+          "default": "保持原样",
+          "options": [
+            "保持原样",
+            "文件名小写",
+            "文件名大写",
+            "扩展名小写",
+            "全部小写"
+          ]
+        },
+        {
+          "key": "start",
+          "label": "起始序号",
+          "type": "number",
+          "default": "1",
+          "min": 0,
+          "max": 999999
+        },
+        {
+          "key": "digits",
+          "label": "序号位数",
+          "type": "number",
+          "default": "3",
+          "min": 1,
+          "max": 9
+        }
+      ]
+    },
+    {
+      "id": "core.files.organize",
+      "title": "按类型归档整理",
+      "group": "文件",
+      "icon": "organize",
+      "order": 12,
+      "requiresPreview": true,
+      "livePreview": true,
+      "cancellable": false,
+      "description": "将散落文件自动分类移入图片/文档/视频/压缩包等子目录，支持预览与撤销。",
+      "selection": {
+        "kind": "any",
+        "min": 1,
+        "max": 10000
+      },
+      "parameters": [
+        {
+          "key": "mode",
+          "label": "分类规则",
+          "type": "select",
+          "default": "按文件类型分组",
+          "options": [
+            "按文件类型分组",
+            "按扩展名分组",
+            "按修改年月分组"
+          ]
+        },
+        {
+          "key": "outputFolder",
+          "label": "归档基准目录",
+          "type": "folder",
+          "default": "",
+          "hint": "留空直接在原文件所在目录创建分类子文件夹。"
+        }
+      ]
+    },
+    {
+      "id": "core.files.dedupe",
+      "title": "查找重复文件",
+      "group": "文件",
+      "icon": "dedupe",
+      "order": 13,
+      "autoRun": true,
+      "description": "按体积与 SHA-256 哈希精确找出重复副本及可节省空间（只读不删）。",
+      "selection": {
+        "kind": "any",
+        "min": 1,
+        "max": 10000
+      },
+      "parameters": [
+        {
+          "key": "recursive",
+          "label": "扫描子文件夹",
+          "type": "toggle",
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "id": "core.files.folder-size",
+      "title": "文件夹体积分析",
+      "group": "文件",
+      "icon": "folder-size",
+      "order": 14,
+      "autoRun": true,
+      "description": "快速统计文件夹内各子项体积排行与占比，定位大文件。",
+      "selection": {
+        "kind": "folders",
+        "min": 1,
+        "max": 50
+      },
+      "parameters": [
+        {
+          "key": "topCount",
+          "label": "展示前 N 项",
+          "type": "number",
+          "default": "30",
+          "min": 5,
+          "max": 200
+        }
+      ]
+    },
+    {
+      "id": "core.files.sha256",
+      "title": "文件校验与比对",
+      "group": "文件",
+      "icon": "hash",
+      "order": 15,
+      "autoRun": true,
+      "description": "流式计算 SHA-256 / MD5 / SHA-1 / SHA-512，支持粘贴预期值一键比对。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 10000
+      },
+      "parameters": [
+        {
+          "key": "algorithm",
+          "label": "校验算法",
+          "type": "select",
+          "default": "SHA-256",
+          "options": [
+            "SHA-256",
+            "MD5",
+            "SHA-1",
+            "SHA-512"
+          ]
+        },
+        {
+          "key": "expected",
+          "label": "预期校验值（可选）",
+          "type": "text",
+          "default": "",
+          "hint": "填入下载页提供的校验值，自动判定是否匹配。"
+        }
+      ]
+    }
+  ]
+}

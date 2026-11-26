@@ -1,0 +1,118 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.text",
+  "name": "文本与代码格式工具",
+  "description": "纯内置文本编码转换（UTF-8 / GBK / UTF-16 与换行符统一）及 JSON / XML 美化压缩。",
+  "permissions": [
+    "fs.read",
+    "fs.write"
+  ],
+  "commands": [
+    {
+      "id": "core.text.encoding",
+      "title": "文本编码与换行转换",
+      "group": "文本",
+      "icon": "text-encoding",
+      "order": 60,
+      "description": "解决 CSV/TXT/代码乱码，在 UTF-8 / UTF-8 BOM / GBK / UTF-16 与 CRLF/LF 间互转。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".txt",
+          ".csv",
+          ".tsv",
+          ".log",
+          ".md",
+          ".json",
+          ".xml",
+          ".yaml",
+          ".yml",
+          ".ini",
+          ".conf",
+          ".sql",
+          ".html",
+          ".css",
+          ".js",
+          ".ts",
+          ".cs",
+          ".py",
+          ".cpp",
+          ".h",
+          ".java"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "encoding",
+          "label": "目标编码",
+          "type": "select",
+          "default": "UTF-8 (无 BOM)",
+          "options": [
+            "UTF-8 (无 BOM)",
+            "UTF-8 (含 BOM)",
+            "GBK (简体中文)",
+            "UTF-16 LE"
+          ]
+        },
+        {
+          "key": "lineEnding",
+          "label": "换行符格式",
+          "type": "select",
+          "default": "保持原样",
+          "options": [
+            "保持原样",
+            "Windows (CRLF)",
+            "Unix (LF)"
+          ]
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "core.text.format",
+      "title": "JSON / XML 格式化",
+      "group": "文本",
+      "icon": "code-format",
+      "order": 61,
+      "description": "校验语法并一键美化缩进或压缩为单行文本，默认生成新副本。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 200,
+        "extensions": [
+          ".json",
+          ".xml"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "mode",
+          "label": "处理方式",
+          "type": "select",
+          "default": "美化缩进 (2空格)",
+          "options": [
+            "美化缩进 (2空格)",
+            "美化缩进 (4空格)",
+            "压缩为单行"
+          ]
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    }
+  ]
+}

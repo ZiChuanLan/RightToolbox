@@ -1,0 +1,104 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.documents",
+  "name": "文档与 PDF 工具",
+  "description": "内置图片合并为 PDF（零依赖），以及通过 LibreOffice 将 Office 文档转为 PDF。",
+  "permissions": [
+    "fs.read",
+    "fs.write",
+    "process.spawn"
+  ],
+  "commands": [
+    {
+      "id": "core.documents.images-to-pdf",
+      "title": "图片合并为 PDF",
+      "group": "文档",
+      "icon": "images-pdf",
+      "order": 50,
+      "description": "纯内置将多张图片合成为单个多页 PDF 文件，无需任何外部办公软件。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 500,
+        "extensions": [
+          ".jpg",
+          ".jpeg",
+          ".png",
+          ".bmp",
+          ".tif",
+          ".tiff",
+          ".webp"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "pageSize",
+          "label": "页面排版",
+          "type": "select",
+          "default": "A4 居中适配",
+          "options": [
+            "A4 居中适配",
+            "按原图尺寸自适应"
+          ]
+        },
+        {
+          "key": "fileName",
+          "label": "PDF 文件名",
+          "type": "text",
+          "default": "",
+          "hint": "留空自动命名为“首图名_合并”。"
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "core.documents.pdf",
+      "title": "Office 文档转 PDF",
+      "group": "文档",
+      "icon": "doc-pdf",
+      "order": 51,
+      "description": "DOCX / DOC / XLSX / PPTX / ODT 等批量转 PDF（需本机安装 LibreOffice）。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 100,
+        "extensions": [
+          ".doc",
+          ".docx",
+          ".odt",
+          ".rtf",
+          ".xls",
+          ".xlsx",
+          ".ods",
+          ".ppt",
+          ".pptx",
+          ".odp"
+        ]
+      },
+      "parameters": [
+        {
+          "key": "engine",
+          "label": "LibreOffice soffice.exe",
+          "type": "text",
+          "default": "",
+          "hint": "留空自动检测本机安装的 LibreOffice。"
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": "",
+          "hint": "留空保存到原文件夹；始终保留原件。"
+        }
+      ]
+    }
+  ]
+}

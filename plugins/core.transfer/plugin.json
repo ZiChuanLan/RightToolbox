@@ -1,0 +1,53 @@
+{
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "license": "MIT",
+  "runtime": "builtin",
+  "id": "core.transfer",
+  "name": "LocalSend 局域网传输",
+  "description": "兼容 LocalSend v2：支持局域网 UDP 设备发现、HTTPS 证书固定、逐文件校验与取消。",
+  "permissions": [
+    "fs.read",
+    "network"
+  ],
+  "commands": [
+    {
+      "id": "core.transfer.localsend",
+      "title": "发送到 LocalSend",
+      "group": "传输",
+      "icon": "transfer",
+      "order": 80,
+      "requiresPreview": true,
+      "description": "局域网点对点直传（支持自动发现附近设备或手填 IP），不经任何中转服务器。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 100
+      },
+      "parameters": [
+        {
+          "key": "address",
+          "label": "接收端 IP",
+          "type": "text",
+          "default": "",
+          "required": true,
+          "hint": "点击上方扫描附近设备，或手填局域网 IP。"
+        },
+        {
+          "key": "port",
+          "label": "端口",
+          "type": "number",
+          "default": "53317",
+          "min": 1,
+          "max": 65535
+        },
+        {
+          "key": "pin",
+          "label": "接收端 PIN（如有）",
+          "type": "text",
+          "default": ""
+        }
+      ]
+    }
+  ]
+}
