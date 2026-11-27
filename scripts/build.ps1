@@ -36,7 +36,13 @@ if (-not $SkipNative) {
 }
 $app = Join-Path $root 'artifacts/app'
 New-Item -ItemType Directory -Path $app -Force | Out-Null
-Copy-Item -Path 'src/RightToolbox.App/bin/Release/net10.0-windows/*' -Destination $app -Recurse -Force
+# App 的 TFM 会带 Windows SDK 契约版本，不能硬编码目录名。
+$appTfm = Get-ChildItem 'src/RightToolbox.App/bin/Release' -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like 'net10.0-windows*' } |
+    Sort-Object { if ($_.Name -like 'net10.0-windows10*') { 0 } else { 1 } }, Name |
+    Select-Object -First 1
+if (-not $appTfm) { throw 'app 构建输出目录未找到，请先构建 src/RightToolbox.App。' }
+Copy-Item -Path (Join-Path $appTfm.FullName '*') -Destination $app -Recurse -Force
 $worker = Join-Path $app 'worker'
 New-Item -ItemType Directory -Path $worker -Force | Out-Null
 # Worker 的 TFM 带 Windows SDK 契约版本（Media Foundation 需要），不能硬编码目录名。
