@@ -122,6 +122,33 @@
           "hint": "留空还原到原文件夹。"
         }
       ]
+    },
+    {
+      "id": "core.inspect.menu",
+      "title": "右键菜单体检",
+      "group": "安全",
+      "icon": "settings",
+      "order": 19,
+      "description": "扫描本机所有右键菜单项，指出指向已卸载程序的残留；可用微软官方屏蔽机制隐藏它们，不删除注册表、随时可恢复。",
+      "selection": {
+        "kind": "any",
+        "min": 1,
+        "max": 1
+      },
+      "parameters": [
+        {
+          "key": "mode",
+          "label": "操作方式",
+          "type": "select",
+          "default": "只体检，不改动",
+          "options": [
+            "只体检，不改动",
+            "屏蔽无效项",
+            "取消屏蔽（恢复）"
+          ],
+          "hint": "屏蔽写入的是当前用户的官方 Blocked 清单（免管理员），注销或重启资源管理器后生效。"
+        }
+      ]
     }
   ]
 }

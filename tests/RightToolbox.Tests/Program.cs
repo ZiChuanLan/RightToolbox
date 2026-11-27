@@ -47,16 +47,16 @@ public static class Program
 
     private static List<(string Name, Func<Task> Run)> Cases() =>
     [
-        ("Built-in manifests all load and expose 26 commands across 8 plugins", () => Sync(() => { Check(catalog.Errors.Count == 0, string.Join(";", catalog.Errors)); Check(catalog.Plugins.Count == 8 && catalog.Commands.Count == 26); })),
+        ("Built-in manifests all load and expose 27 commands across 8 plugins", () => Sync(() => { Check(catalog.Errors.Count == 0, string.Join(";", catalog.Errors)); Check(catalog.Plugins.Count == 8 && catalog.Commands.Count == 27); })),
         ("Protocol round-trips Unicode and special paths", () => Sync(() => { var file = Write(Temp(), "中文 🚀 & ' 文件.txt"); var request = new Invocation { CommandId = "core.files.sha256", Paths = [file] }; var back = Wire.Deserialize<Invocation>(Wire.Serialize(request)); Wire.Validate(back); Check(back.Paths[0] == file); })),
         ("Protocol rejects relative and duplicate paths", () => Sync(() => { Throws<InvalidDataException>(() => Wire.Validate(new() { CommandId = "abc", Paths = ["../bad"] })); var file = Write(Temp(), "a.txt"); Throws<InvalidDataException>(() => Wire.Validate(new() { CommandId = "abc", Paths = [file, file] })); })),
         ("Protocol rejects unsupported versions and unknown JSON fields", () => Sync(() => { Throws<InvalidDataException>(() => Wire.Validate(new() { CommandId = "abc", ProtocolVersion = 2 })); Throws<JsonException>(() => Wire.Deserialize<Invocation>("{\"commandId\":\"abc\",\"unknown\":1}")); })),
         ("Parameter forms support camelCase and enforce ranges", () => Sync(() => { var command = Command("core.images.compress").Command; var values = PluginCatalog.ValidateParameters(command, new Dictionary<string, string>()); Check(values.ContainsKey("maxEdge") && values.ContainsKey("outputFolder")); Throws<InvalidDataException>(() => PluginCatalog.ValidateParameters(command, new Dictionary<string, string> { ["quality"] = "900" })); Throws<InvalidDataException>(() => PluginCatalog.ValidateParameters(command, new Dictionary<string, string> { ["unknown"] = "1" })); })),
         ("Selection filters match all files not only first file", () => Sync(() => { var directory = Temp(); var png = Write(directory, "a.PNG"); var txt = Write(directory, "b.txt"); Check(Command("core.images.compress").Command.Selection.Matches([png])); Check(!Command("core.images.compress").Command.Selection.Matches([png, txt])); })),
         ("Package entry cannot escape its directory", () => Sync(() => { var directory = Temp(); Throws<InvalidDataException>(() => PathRules.Inside(directory, "../else.exe")); Throws<InvalidDataException>(() => PathRules.Inside(directory, Path.GetFullPath("absolute.exe"))); Check(PathRules.Inside(directory, "bin/run.exe").StartsWith(directory)); })),
-        ("Malformed plugin is reported without hiding healthy plugins", () => Sync(() => { var external = Temp(); var bad = Path.Combine(external, "bad"); Directory.CreateDirectory(bad); Write(bad, "plugin.json", "{\"id\":\"bad.plugin\",\"commands\":null}"); var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), external); Check(loaded.Commands.Count == 26 && loaded.Errors.Count == 1); })),
+        ("Malformed plugin is reported without hiding healthy plugins", () => Sync(() => { var external = Temp(); var bad = Path.Combine(external, "bad"); Directory.CreateDirectory(bad); Write(bad, "plugin.json", "{\"id\":\"bad.plugin\",\"commands\":null}"); var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), external); Check(loaded.Commands.Count == 27 && loaded.Errors.Count == 1); })),
         ("Third-party plugin cannot impersonate builtin runtime", () => Sync(() => { var fake = Command("core.files.sha256").Plugin.Manifest with { Id = "community.fake" }; Throws<InvalidDataException>(() => PluginCatalog.Validate(fake, false, Temp())); })),
-        ("Disabling plugin leaves catalog but removes its commands", () => Sync(() => { var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), Temp(), new HashSet<string> { "core.images" }); Check(loaded.Plugins.Count == 8 && loaded.Commands.Count == 20); })),
+        ("Disabling plugin leaves catalog but removes its commands", () => Sync(() => { var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), Temp(), new HashSet<string> { "core.images" }); Check(loaded.Plugins.Count == 8 && loaded.Commands.Count == 21); })),
         ("Windows invalid/reserved filenames are rejected", () => Sync(() => { foreach (var name in new[] { "CON.txt", "NUL", "COM1.dat", "name.", "bad/name", "bad:name" }) Throws<InvalidDataException>(() => PathRules.ValidateFileName(name)); })),
         ("Rename previews numbering and preserves extensions", () => Sync(() => { var directory = Temp(); var a = Write(directory, "中文.txt"); var b = Write(directory, "two.dat"); var plan = RenameEngine.Preview([a, b], new Dictionary<string, string> { ["pattern"] = "item_{n}", ["start"] = "8", ["digits"] = "2" }); Check(Path.GetFileName(plan.Items[0].Target) == "item_08.txt"); Check(Path.GetFileName(plan.Items[1].Target) == "item_09.dat"); Check(File.Exists(a) && File.Exists(b)); })),
         ("Rename supports regex replacement", () => Sync(() => { var path = Write(Temp(), "report_123.txt"); var plan = RenameEngine.Preview([path], new Dictionary<string, string> { ["pattern"] = "{stem}", ["search"] = "[0-9]+", ["replacement"] = "done", ["regex"] = "true" }); Check(Path.GetFileName(plan.Items[0].Target) == "report_done.txt"); })),
@@ -253,7 +253,45 @@ public static class Program
             var result = await Runner().RunAsync(Command("core.images.ocr"), new() { CommandId = "core.images.ocr", Paths = [source], Parameters = new() { ["language"] = "自动" } });
             Check(result.Type == "result" && result.Rows.Length == 1, "ocr should report one row");
         }),
-        ("AI-free scan enhancement keeps the original dimensions", () => Sync(() =>
+        ("Shell menu scan flags handlers whose DLL is gone and ignores ones the OS provides", () => Sync(() =>
+        {
+            const string testKey = @"Software\Classes\*\shellex\ContextMenuHandlers\RightToolboxSelftest";
+            const string clsid = "{9F1D2C33-7B4E-4C61-9A2B-5D6E7F8091A2}";
+            var clsidKey = $@"Software\Classes\CLSID\{clsid}\InprocServer32";
+            try
+            {
+                using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(testKey))
+                    key.SetValue(null, clsid, Microsoft.Win32.RegistryValueKind.String);
+                using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(clsidKey))
+                    key.SetValue(null, @"C:\definitely-not-installed\righttoolbox-self-test.dll", Microsoft.Win32.RegistryValueKind.String);
+
+                var entries = MenuTools.Scan();
+                Check(entries.Count > 10, "scan should find the machine's menu entries, got " + entries.Count);
+                var self = entries.SingleOrDefault(entry => entry.Clsid.Equals(clsid, StringComparison.OrdinalIgnoreCase));
+                Check(self is not null, "self-test handler was not scanned");
+                Check(self!.Broken, "handler pointing at a missing DLL must be flagged as broken");
+
+                // 系统自带条目（无 InprocServer32）不能误报为残留。
+                Check(entries.Any(entry => entry.Status == "由系统或宿主进程提供"), "expected at least one OS-provided handler");
+                Check(!entries.Any(entry => entry.Status.Contains("由系统", StringComparison.Ordinal) && entry.Broken),
+                    "OS-provided handlers must never be marked broken");
+            }
+            finally
+            {
+                DeleteKey(testKey);
+                DeleteKey($@"Software\Classes\CLSID\{clsid}");
+            }
+        })),
+        ("Shell menu command parsing keeps real executables and skips shell verbs", () => Sync(() =>
+        {
+            Check(MenuTools.ExtractExecutable("\"C:\\Program Files\\App\\app.exe\" \"%1\"") == @"C:\Program Files\App\app.exe");
+            Check(MenuTools.ExtractExecutable(@"C:\Windows\System32\notepad.exe %1") == @"C:\Windows\System32\notepad.exe");
+            Check(MenuTools.ExtractExecutable(@"%SystemRoot%\explorer.exe") == Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
+            Check(MenuTools.ExtractExecutable("") == "");
+            Check(MenuTools.ExtractExecutable(@"powershell -Command Get-Date") == "");
+            Check(MenuTools.ExtractExecutable("someverb") == "");
+        })),
+        ("Scan enhancement keeps the original dimensions", () => Sync(() =>
         {
             var dir = Temp();
             var source = ImageFixture(dir);
@@ -300,6 +338,12 @@ public static class Program
         var path = Path.Combine(directory, "fixture.pdf");
         File.WriteAllText(path, body + xref + trailer, Encoding.ASCII);
         return path;
+    }
+
+    private static void DeleteKey(string path)
+    {
+        try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(path, false); }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
     }
 
     private static Task<WorkerEvent> Fixture(string mode, CancellationToken stop = default)

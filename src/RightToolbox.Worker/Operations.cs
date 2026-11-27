@@ -79,6 +79,9 @@ public static class Operations
             case "core.files.sha256":
                 return await FileTools.HashAndVerifyAsync(request, progress, cancellation);
 
+            case "core.inspect.menu":
+                return MenuTools.Inspect(request);
+
             case "core.inspect.lockers":
                 var terminate = request.Parameters.GetValueOrDefault("terminate", "false") == "true";
                 var holders = new List<ResultRow>();
