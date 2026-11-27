@@ -433,7 +433,14 @@ public:
     HRESULT STDMETHODCALLTYPE LockServer(BOOL lock) override { if (lock) ++locks; else --locks; return S_OK; }
 };
 
+// MSVC 的 combaseapi.h 已经声明了这两个导出函数（WINOLEAPI = extern "C" HRESULT __stdcall），
+// 再写 __declspec(dllexport) 会触发 C2375（redefinition; different linkage）。
+// MSVC 下这里只定义，导出交给链接器的 /EXPORT；MinGW 的头不声明它们，保持原有写法。
+#if defined(_MSC_VER)
+STDAPI DllGetClassObject(REFCLSID clsid, REFIID iid, void** output) {
+#else
 extern "C" __declspec(dllexport) HRESULT __stdcall DllGetClassObject(REFCLSID clsid, REFIID iid, void** output) {
+#endif
     if (!output) return E_POINTER;
     *output = nullptr;
     try {
@@ -445,6 +452,10 @@ extern "C" __declspec(dllexport) HRESULT __stdcall DllGetClassObject(REFCLSID cl
     } catch (...) { return E_FAIL; }
 }
 
+#if defined(_MSC_VER)
+STDAPI DllCanUnloadNow() {
+#else
 extern "C" __declspec(dllexport) HRESULT __stdcall DllCanUnloadNow() {
+#endif
     return objects == 0 && locks == 0 ? S_OK : S_FALSE;
 }
