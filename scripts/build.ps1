@@ -37,21 +37,19 @@ if (-not $SkipNative) {
 $app = Join-Path $root 'artifacts/app'
 New-Item -ItemType Directory -Path $app -Force | Out-Null
 # App 的 TFM 会带 Windows SDK 契约版本，不能硬编码目录名。
-$appTfm = Get-ChildItem 'src/RightToolbox.App/bin/Release' -Directory -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -like 'net10.0-windows*' } |
-    Sort-Object { if ($_.Name -like 'net10.0-windows10*') { 0 } else { 1 } }, Name |
-    Select-Object -First 1
-if (-not $appTfm) { throw 'app 构建输出目录未找到，请先构建 src/RightToolbox.App。' }
-Copy-Item -Path (Join-Path $appTfm.FullName '*') -Destination $app -Recurse -Force
+# 输出目录直接用 MSBuild 的 TargetDir：TFM 会随 Windows SDK 契约版本变化，猜目录在干净检出上不可靠。
+function Get-TargetDir([string]$Project) {
+    $dir = (& dotnet msbuild $Project -getProperty:TargetDir -p:Configuration=Release 2>&1 | Select-Object -Last 1)
+    if ($LASTEXITCODE -ne 0 -or -not $dir) { throw "无法取得 $Project 的输出目录，请先构建它。" }
+    return $dir.Trim()
+}
+$appBin = Get-TargetDir 'src/RightToolbox.App/RightToolbox.App.csproj'
+Copy-Item -Path (Join-Path $appBin '*') -Destination $app -Recurse -Force
 $worker = Join-Path $app 'worker'
 New-Item -ItemType Directory -Path $worker -Force | Out-Null
 # Worker 的 TFM 带 Windows SDK 契约版本（Media Foundation 需要），不能硬编码目录名。
-$workerTfm = Get-ChildItem 'src/RightToolbox.Worker/bin/Release' -Directory -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -like 'net10.0-windows*' } |
-    Sort-Object { if ($_.Name -like 'net10.0-windows10*') { 0 } else { 1 } }, Name |
-    Select-Object -First 1
-if (-not $workerTfm) { throw 'worker 构建输出目录未找到，请先构建 src/RightToolbox.Worker。' }
-Copy-Item -Path (Join-Path $workerTfm.FullName '*') -Destination $worker -Recurse -Force
+$workerBin = Get-TargetDir 'src/RightToolbox.Worker/RightToolbox.Worker.csproj'
+Copy-Item -Path (Join-Path $workerBin '*') -Destination $worker -Recurse -Force
 Copy-Item -Path 'plugins' -Destination $app -Recurse -Force
 if (-not $SkipNative) {
     $dll = if (Test-Path 'artifacts/native/RightToolbox.ShellBridge.dll') { 'artifacts/native/RightToolbox.ShellBridge.dll' } else { 'artifacts/native-msvc/Release/RightToolbox.ShellBridge.dll' }
