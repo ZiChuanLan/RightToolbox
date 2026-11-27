@@ -10,7 +10,9 @@ MIT · Windows x64 · .NET 10 · 本地优先 / 无账号
 - 批量改名：模板、序号、查找/正则替换、预览、冲突检测、常规失败回滚和撤销。
 - 图片 JPEG/PNG/BMP/TIFF 转换与 JPEG 压缩/缩放，原件保留。
 - SHA-256 校验、文件占用查询；不强关句柄/结束进程。
-- 可替换 FFmpeg 视频压缩、LibreOffice 文档转 PDF 适配器：引擎需另行安装。
+- 视频压缩与音视频转格式默认走 Windows 自带 Media Foundation：**不需要安装 FFmpeg**；FFmpeg 只在需要 GIF / WebM / 精确 CRF 时才用（选了才检测，缺失时给出安装指引）。
+- Office 转 PDF（内置 MiniPdf）、ZIP/TAR.GZ 打包解压（BCL）同样零外部依赖。
+- `.7z` / `.rar` 不在支持范围：请用系统里已有的解压软件，工具箱不重复实现它。
 - LocalSend v2 HTTPS 发送端：手动 IP、设备/证书预览、接收确认、校验与取消。
 - 通用插件导入（目录/ZIP）/启停/卸载、动态参数表单、串行队列、按需托盘、完整多选。
 - 社区插件市场：可填 GitHub 仓库或本地仓库目录，自动比对版本、按 SHA-256 校验安装与更新；默认指向开源插件仓库。
@@ -27,7 +29,26 @@ MIT · Windows x64 · .NET 10 · 本地优先 / 无账号
 
 差异点只有一个：**统一入口 + 开放清单协议**。任何语言写个读 JSON Lines 的 exe 就能进菜单、拿完整多选、自动生成参数表单，不需要改宿主也不需要重编译。单个功能（尤其占用查询和批量改名）不如上面的成熟，这一点不掩饰。
 
-## 运行
+## 安装
+
+全新电脑推荐用安装包，不用手动装引擎：
+
+~~~powershell
+.\scripts\build.ps1                    # 先构建
+.\scripts\build-installer.ps1          # 在线版，约 6.5 MB
+.\scripts\build-installer.ps1 -Offline # 离线版，约 63 MB（内置 .NET Runtime）
+~~~
+
+| 版本 | 体积 | 适用场景 |
+| --- | --- | --- |
+| `RightToolbox-1.0.0-setup.exe` | 6.5 MB | 有网环境。缺少 .NET 10 桌面运行时会提示并打开官方下载页 |
+| `RightToolbox-1.0.0-setup-offline.exe` | 63 MB | 无网 / 内网机器。安装时静默补装运行时，全程离线 |
+
+安装到 `%LOCALAPPDATA%\Programs\RightToolbox`，**不需要管理员权限**（右键菜单写在 HKCU，与手动启用一致）。卸载只移除安装目录，插件与会话状态留在 `%LOCALAPPDATA%\RightToolbox`。
+
+装完之后：视频压缩、音频提取、Office 转 PDF、ZIP/TAR.GZ 解压**全部立即可用**，一个外部引擎都不用装。只有 GIF / WebM / 精确 CRF 才需要自己装 FFmpeg（选到这些选项时才提示）。
+
+## 运行（开发）
 
 双击 Run.cmd，或：
 
@@ -36,7 +57,7 @@ MIT · Windows x64 · .NET 10 · 本地优先 / 无账号
 .\scripts\run.ps1
 ~~~
 
-产物为 artifacts/app/RightToolbox.exe。复制整个 artifacts/app 运行，目标机需 .NET 10 Desktop Runtime。开发需 .NET 10 SDK、CMake、MinGW-w64 或 MSVC x64；无需 NuGet 第三方包。
+产物为 artifacts/app/RightToolbox.exe。开发需 .NET 10 SDK、CMake、MinGW-w64 或 MSVC x64。NuGet 只用于 Office→PDF 的 MiniPdf（纯托管，无外部引擎）。
 
 在“设置 → 安装 / 更新右键菜单”启用。只操作本项目 HKCU 键，可随时移除。Win11 首版在“显示更多选项”；启动应用不会自行安装菜单、修改系统菜单或添加开机自启。
 
@@ -47,7 +68,7 @@ MIT · Windows x64 · .NET 10 · 本地优先 / 无账号
 .\scripts\test.ps1
 ~~~
 
-零 NuGet 依赖的断言 runner，输出 JUnit XML 和日志到 artifacts/reports。覆盖完整选区/Unicode、清单边界、改名/回滚、图片、原生 COM→IPC 与 LocalSend HTTPS 模拟接收端。真机互传与真实 FFmpeg/LibreOffice 编码需另行联调；协议模拟测试不等于真机验证。
+零 NuGet 依赖的断言 runner，输出 JUnit XML 和日志到 artifacts/reports。覆盖完整选区/Unicode、清单边界、改名/回滚、图片、原生 COM→IPC 与 LocalSend HTTPS 模拟接收端。真机互传与真实 FFmpeg 编码需另行联调；Office→PDF 走内置 MiniPdf，已在测试与手工端到端验证中实际产出 PDF；协议模拟测试不等于真机验证。
 
 ## 扩展
 

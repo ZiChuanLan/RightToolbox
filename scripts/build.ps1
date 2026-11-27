@@ -32,11 +32,25 @@ New-Item -ItemType Directory -Path $app -Force | Out-Null
 Copy-Item -Path 'src/RightToolbox.App/bin/Release/net10.0-windows/*' -Destination $app -Recurse -Force
 $worker = Join-Path $app 'worker'
 New-Item -ItemType Directory -Path $worker -Force | Out-Null
-Copy-Item -Path 'src/RightToolbox.Worker/bin/Release/net10.0-windows/*' -Destination $worker -Recurse -Force
+# Worker 的 TFM 带 Windows SDK 契约版本（Media Foundation 需要），不能硬编码目录名。
+$workerTfm = Get-ChildItem 'src/RightToolbox.Worker/bin/Release' -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like 'net10.0-windows*' } |
+    Sort-Object { if ($_.Name -like 'net10.0-windows10*') { 0 } else { 1 } }, Name |
+    Select-Object -First 1
+if (-not $workerTfm) { throw 'worker 构建输出目录未找到，请先构建 src/RightToolbox.Worker。' }
+Copy-Item -Path (Join-Path $workerTfm.FullName '*') -Destination $worker -Recurse -Force
 Copy-Item -Path 'plugins' -Destination $app -Recurse -Force
 if (-not $SkipNative) {
     $dll = if (Test-Path 'artifacts/native/RightToolbox.ShellBridge.dll') { 'artifacts/native/RightToolbox.ShellBridge.dll' } else { 'artifacts/native-msvc/Release/RightToolbox.ShellBridge.dll' }
-    Copy-Item -LiteralPath $dll -Destination $app -Force
+    try {
+        Copy-Item -LiteralPath $dll -Destination $app -Force
+    }
+    catch [System.IO.IOException] {
+        # explorer.exe 常驻加载右键菜单 DLL：已启用菜单时这个文件会被锁住，无法覆盖。
+        Write-Host '无法覆盖 artifacts/app/RightToolbox.ShellBridge.dll：资源管理器正加载右键菜单 DLL。' -ForegroundColor Yellow
+        Write-Host '请在 设置 → 安装/更新右键菜单 中卸载菜单，或重启资源管理器（Stop-Process -Name explorer -Force; Start-Process explorer）后重试；' -ForegroundColor Yellow
+        Write-Host '本次跳过复制，artifacts/app 里仍是上一次的 DLL。' -ForegroundColor Yellow
+    }
 }
 $sample = Join-Path $root 'artifacts/example-plugin'
 New-Item -ItemType Directory -Path $sample -Force | Out-Null

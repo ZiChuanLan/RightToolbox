@@ -6,3 +6,6 @@ artifacts/
 *.user
 *.suo
 .impeccable/review/
+# 离线安装包内置的 .NET Runtime 约 57 MB，不随仓库分发。
+installer/cache/
+installer/languages/*.isl.bak

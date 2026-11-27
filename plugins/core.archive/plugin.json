@@ -5,7 +5,7 @@
   "runtime": "builtin",
   "id": "core.archive",
   "name": "压缩与归档",
-  "description": "内置零依赖 ZIP / TAR.GZ 打包与智能解压（带路径穿越检查；7z/RAR 自动检测 7-Zip）。",
+  "description": "内置零依赖 ZIP / TAR.GZ 打包与智能解压（带路径穿越检查）。",
   "permissions": [
     "fs.read",
     "fs.write",
@@ -67,7 +67,7 @@
       "group": "归档",
       "icon": "archive-extract",
       "order": 41,
-      "description": "安全解压 ZIP / TAR / TAR.GZ（含 7z/RAR 适配器），自动防套娃并检查路径穿越。",
+      "description": "安全解压 ZIP / TAR / TAR.GZ（内置实现，零依赖），自动防套娃并检查路径穿越。",
       "selection": {
         "kind": "files",
         "min": 1,
@@ -77,8 +77,7 @@
           ".tar",
           ".gz",
           ".tgz",
-          ".7z",
-          ".rar"
+          ".tgz"
         ]
       },
       "parameters": [

@@ -4,7 +4,7 @@
 
 经典菜单 → C++ IExplorerCommand → 单个 UTF-8 请求文件（整个 IShellItemArray）→ WPF 单实例/当前用户命名管道 → manifest 路由 → 独立插件进程 → JSON Lines 进度/结果。
 
-Core 为平台无关协议、清单、参数、调度和重命名逻辑。App 为 WPF UI、插件管理、队列、托盘、HKCU 注册。Worker 封装 WIC、Restart Manager、FFmpeg/LibreOffice 和 LocalSend。ShellBridge 只传选区：描述符在对象创建时读取；菜单构建不扫描文件内容或联网。
+Core 为平台无关协议、清单、参数、调度和重命名逻辑。App 为 WPF UI、插件管理、队列、托盘、HKCU 注册。Worker 封装 WIC、Restart Manager、Media Foundation（默认视频/音频编码器，系统自带）与 LocalSend；FFmpeg 降级为可选增强（GIF / WebM / CRF）；Office→PDF 用内置 MiniPdf，ZIP/TAR.GZ 用 BCL——默认路径全都不起外部进程。ShellBridge 只传选区：描述符在对象创建时读取；菜单构建不扫描文件内容或联网。
 
 不是“所有 DLL 都在 Explorer 内”。此经典 InprocServer32 版本是进程内路径；Win11 包化 IExplorerCommand 可使用 COM surrogate。共同要求是菜单 UI 路径短，业务在进程外。C++ catch 不是访问违规隔离保证。
 

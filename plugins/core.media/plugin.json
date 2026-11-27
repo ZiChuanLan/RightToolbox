@@ -4,8 +4,8 @@
   "license": "MIT",
   "runtime": "builtin",
   "id": "core.media",
-  "name": "音视频工具（FFmpeg 适配器）",
-  "description": "基于本机 FFmpeg 的视频压缩、格式转换与音频提取；核心不捆绑第三方二进制。",
+  "name": "音视频工具",
+  "description": "视频压缩与音视频转格式：默认用 Windows 自带编码器（无需安装任何软件），也可选用本机 FFmpeg 做精细控制。",
   "permissions": [
     "fs.read",
     "fs.write",
@@ -18,7 +18,7 @@
       "group": "音视频",
       "icon": "video-compress",
       "order": 70,
-      "description": "FFmpeg 单遍 CRF 压缩为 MP4，支持分辨率上限控制；需本机 FFmpeg。",
+      "description": "压缩为 MP4 并可选分辨率上限；默认走系统自带编码器，无需安装 FFmpeg。",
       "selection": {
         "kind": "files",
         "min": 1,
@@ -37,7 +37,7 @@
       "parameters": [
         {
           "key": "crf",
-          "label": "CRF（越大体积越小）",
+          "label": "CRF（仅 FFmpeg 模式生效）",
           "type": "number",
           "default": "26",
           "min": 18,
@@ -45,7 +45,7 @@
         },
         {
           "key": "preset",
-          "label": "编码速度",
+          "label": "编码速度（仅 FFmpeg 模式生效）",
           "type": "select",
           "default": "medium",
           "options": [
@@ -68,10 +68,21 @@
         },
         {
           "key": "engine",
-          "label": "FFmpeg 可执行文件",
+          "label": "编码器",
+          "type": "select",
+          "default": "内置（推荐）",
+          "options": [
+            "内置（推荐）",
+            "FFmpeg（需已安装）"
+          ],
+          "hint": "内置 = Windows Media Foundation，零安装；FFmpeg = 可用 CRF/预设精细控制，需本机已装。"
+        },
+        {
+          "key": "ffmpegPath",
+          "label": "FFmpeg 路径（仅 FFmpeg 模式）",
           "type": "text",
           "default": "",
-          "hint": "留空自动检测 PATH 或 tools 目录。"
+          "hint": "留空自动检测 PATH、tools 目录，以及 Program Files / Chocolatey / Scoop / WinGet 等常见位置。"
         },
         {
           "key": "outputFolder",
@@ -87,7 +98,7 @@
       "group": "音视频",
       "icon": "media-convert",
       "order": 71,
-      "description": "视频转 MP4 / GIF / WebM，或一键提取 MP3 / M4A / WAV 音频；需本机 FFmpeg。",
+      "description": "转 MP4 / GIF / WebM，或提取 MP3 / M4A / WAV；MP4 与音频走内置编码器，GIF / WebM 需要 FFmpeg。",
       "selection": {
         "kind": "files",
         "min": 1,
@@ -126,9 +137,21 @@
         },
         {
           "key": "engine",
-          "label": "FFmpeg 可执行文件",
+          "label": "编码器",
+          "type": "select",
+          "default": "内置（推荐）",
+          "options": [
+            "内置（推荐）",
+            "FFmpeg（需已安装）"
+          ],
+          "hint": "内置支持 MP3 / M4A / WAV / MP4；GIF 与 WebM 必须选 FFmpeg。"
+        },
+        {
+          "key": "ffmpegPath",
+          "label": "FFmpeg 路径（仅 FFmpeg 模式）",
           "type": "text",
-          "default": ""
+          "default": "",
+          "hint": "留空自动检测 PATH、tools 目录，以及 Program Files / Chocolatey / Scoop / WinGet 等常见位置。"
         },
         {
           "key": "outputFolder",

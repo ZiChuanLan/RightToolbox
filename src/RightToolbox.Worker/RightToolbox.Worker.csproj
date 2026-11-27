@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- 抬到带 Windows SDK 契约的 TFM：视频压缩改用系统自带 Media Foundation，不再要求安装 FFmpeg。 -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../RightToolbox.Core/RightToolbox.Core.csproj" /></ItemGroup>
+  <ItemGroup>
+    <!-- Office → PDF：纯托管实现，替代原先需要的 LibreOffice（约 350 MB 外部安装）。 -->
+    <PackageReference Include="MiniPdf" Version="0.43.2" />
+  </ItemGroup>
 </Project>

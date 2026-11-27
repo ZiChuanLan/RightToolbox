@@ -5,7 +5,7 @@
   "runtime": "builtin",
   "id": "core.documents",
   "name": "文档与 PDF 工具",
-  "description": "内置图片合并为 PDF（零依赖），以及通过 LibreOffice 将 Office 文档转为 PDF。",
+  "description": "内置图片合并为 PDF，以及把 DOCX / XLSX / PPTX 转为 PDF（全部零依赖，无需外部软件）。",
   "permissions": [
     "fs.read",
     "fs.write",
@@ -65,31 +65,28 @@
       "group": "文档",
       "icon": "doc-pdf",
       "order": 51,
-      "description": "DOCX / DOC / XLSX / PPTX / ODT 等批量转 PDF（需本机安装 LibreOffice）。",
+      "description": "DOCX / XLSX / PPTX 批量转 PDF（内置转换器，无需安装 Office 或第三方软件）。",
       "selection": {
         "kind": "files",
         "min": 1,
         "max": 100,
         "extensions": [
-          ".doc",
           ".docx",
-          ".odt",
-          ".rtf",
-          ".xls",
           ".xlsx",
-          ".ods",
-          ".ppt",
-          ".pptx",
-          ".odp"
+          ".pptx"
         ]
       },
       "parameters": [
         {
-          "key": "engine",
-          "label": "LibreOffice soffice.exe",
-          "type": "text",
-          "default": "",
-          "hint": "留空自动检测本机安装的 LibreOffice。"
+          "key": "pageScale",
+          "label": "排版取舍",
+          "type": "select",
+          "default": "尽量保持原样",
+          "options": [
+            "尽量保持原样",
+            "优先保证不溢出页面"
+          ],
+          "hint": "内置转换器不是 Word 的像素级克隆；复杂图表与浮动版式可能被简化。"
         },
         {
           "key": "outputFolder",

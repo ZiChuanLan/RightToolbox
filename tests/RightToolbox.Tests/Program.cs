@@ -84,6 +84,17 @@ public static class Program
         ("Native IExplorerCommand passes selection to single-instance host", NativeBridge),
         ("File occupancy query reports a live exclusive holder", () => Sync(() => { var path = Write(Temp(), "held.txt"); using var held = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None); var rows = FileOccupancy.Query(path); Check(rows.Any(r => r.Detail.Contains(Environment.ProcessId.ToString())), string.Join(";", rows.Select(r => r.Detail))); })),
         ("Engine adapters report missing dependencies clearly", () => Sync(() => Throws<FileNotFoundException>(() => EngineTools.Find("never-installed-righttoolbox-test", "")))),
+        ("Engine discovery covers common install roots beyond PATH", () => Sync(() =>
+        {
+            var programFiles = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "ffmpeg", "bin");
+            var roots = EngineTools.InstallRootCandidates("ffmpeg");
+            Check(roots.Contains(programFiles, StringComparer.OrdinalIgnoreCase), string.Join(";", roots));
+            Check(roots.Any(p => p.EndsWith("chocolatey\\bin", StringComparison.OrdinalIgnoreCase)), "Chocolatey root missing");
+            Check(roots.Any(p => p.EndsWith("scoop\\shims", StringComparison.OrdinalIgnoreCase)), "Scoop root missing");
+            Throws<FileNotFoundException>(() => EngineTools.Find("soffice", ""));
+            Throws<FileNotFoundException>(() => EngineTools.Find("ffmpeg", "relative-path.exe"));
+            Check(EngineTools.FindOptional("never-installed-righttoolbox-test") is null);
+        })),
         ("LocalSend metadata preview never uploads file content", TransferPreview),
         ("LocalSend sends bytes and SHA256 through pinned HTTPS", TransferSend),
         ("LocalSend rejects changed peer certificate before sending", TransferPin),

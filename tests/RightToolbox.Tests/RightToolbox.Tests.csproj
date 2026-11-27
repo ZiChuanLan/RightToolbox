@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF></PropertyGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- 必须与 Worker 的 TFM 对齐：Worker 用 Media Foundation，需要 Windows SDK 契约。 -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RightToolbox.Core/RightToolbox.Core.csproj" />
     <ProjectReference Include="../../src/RightToolbox.Worker/RightToolbox.Worker.csproj" />

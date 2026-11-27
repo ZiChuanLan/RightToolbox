@@ -112,7 +112,7 @@ public static class ArchiveTools
                 int extractedCount;
                 if (ext == ".zip") extractedCount = ExtractZipSafe(archivePath, staging, cancellation);
                 else if (ext is ".tar" or ".gz" or ".tgz") extractedCount = ExtractTarSafe(archivePath, staging, cancellation);
-                else extractedCount = await ExtractWith7zAsync(archivePath, staging, cancellation);
+                else throw new NotSupportedException($"仅支持 ZIP / TAR / TAR.GZ；{ext} 请用系统解压软件（如 7-Zip、WinRAR、Bandizip）。");
 
                 var targetPath = CommitExtractedStaging(staging, baseDir, stem, folderMode);
                 outputs.Add(targetPath);
@@ -242,12 +242,6 @@ public static class ArchiveTools
         return count;
     }
 
-    private static async Task<int> ExtractWith7zAsync(string archivePath, string staging, CancellationToken cancellation)
-    {
-        var sevenZip = EngineTools.FindOptional("7z") ?? throw new FileNotFoundException("解压 .7z/.rar 需要本机安装 7-Zip（7z.exe）；.zip/.tar.gz 已内置支持。");
-        await EngineTools.RunExternalAsync(sevenZip, ["x", archivePath, "-o" + staging, "-y"], _ => { }, cancellation);
-        return Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories).Count();
-    }
 
     private static string CommitExtractedStaging(string staging, string baseDir, string stem, string folderMode)
     {
