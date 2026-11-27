@@ -9,6 +9,9 @@ MIT · Windows x64 · .NET 10 · 本地优先 / 无账号
 - 复制完整路径/文件名/Markdown/file URI。
 - 批量改名：模板、序号、查找/正则替换、预览、冲突检测、常规失败回滚和撤销。
 - 图片 JPEG/PNG/BMP/TIFF 转换与 JPEG 压缩/缩放，原件保留。
+- 图片文字识别（OCR）：用 Windows 自带引擎把截图/发票/照片里的文字提取成 txt，不联网、不上传。
+- 生成扫描件：局部自适应阈值把手机拍的纸质文件变成白底黑字，压掉阴影与纸张发黄。
+- PDF 转图片：Windows 自带渲染引擎导出 PNG/JPEG，可选 DPI 与页码范围。
 - SHA-256 校验、文件占用查询；不强关句柄/结束进程。
 - 视频压缩与音视频转格式默认走 Windows 自带 Media Foundation：**不需要安装 FFmpeg**；FFmpeg 只在需要 GIF / WebM / 精确 CRF 时才用（选了才检测，缺失时给出安装指引）。
 - Office 转 PDF（内置 MiniPdf）、ZIP/TAR.GZ 打包解压（BCL）同样零外部依赖。

@@ -3,7 +3,13 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 if (-not $ReportDirectory) { $ReportDirectory = Join-Path $root 'artifacts/reports' }
 New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
-$tests = Join-Path $root 'tests/RightToolbox.Tests/bin/Release/net10.0-windows/RightToolbox.Tests.exe'
+# 测试项目的 TFM 带 Windows SDK 契约版本，不能硬编码目录名（否则会跑到上一次遗留的旧二进制）。
+$tfmDir = Get-ChildItem (Join-Path $root 'tests/RightToolbox.Tests/bin/Release') -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like 'net10.0-windows*' } |
+    Sort-Object { if ($_.Name -like 'net10.0-windows10*') { 0 } else { 1 } }, Name |
+    Select-Object -First 1
+if (-not $tfmDir) { throw 'Run scripts/build.ps1 first.' }
+$tests = Join-Path $tfmDir.FullName 'RightToolbox.Tests.exe'
 if (-not (Test-Path -LiteralPath $tests)) { throw 'Run scripts/build.ps1 first.' }
 $log = Join-Path $ReportDirectory 'tests.log'
 & $tests --root $root --report (Join-Path $ReportDirectory 'tests.xml') *> $log

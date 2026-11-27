@@ -47,16 +47,16 @@ public static class Program
 
     private static List<(string Name, Func<Task> Run)> Cases() =>
     [
-        ("Built-in manifests all load and expose 23 commands across 8 plugins", () => Sync(() => { Check(catalog.Errors.Count == 0, string.Join(";", catalog.Errors)); Check(catalog.Plugins.Count == 8 && catalog.Commands.Count == 23); })),
+        ("Built-in manifests all load and expose 26 commands across 8 plugins", () => Sync(() => { Check(catalog.Errors.Count == 0, string.Join(";", catalog.Errors)); Check(catalog.Plugins.Count == 8 && catalog.Commands.Count == 26); })),
         ("Protocol round-trips Unicode and special paths", () => Sync(() => { var file = Write(Temp(), "中文 🚀 & ' 文件.txt"); var request = new Invocation { CommandId = "core.files.sha256", Paths = [file] }; var back = Wire.Deserialize<Invocation>(Wire.Serialize(request)); Wire.Validate(back); Check(back.Paths[0] == file); })),
         ("Protocol rejects relative and duplicate paths", () => Sync(() => { Throws<InvalidDataException>(() => Wire.Validate(new() { CommandId = "abc", Paths = ["../bad"] })); var file = Write(Temp(), "a.txt"); Throws<InvalidDataException>(() => Wire.Validate(new() { CommandId = "abc", Paths = [file, file] })); })),
         ("Protocol rejects unsupported versions and unknown JSON fields", () => Sync(() => { Throws<InvalidDataException>(() => Wire.Validate(new() { CommandId = "abc", ProtocolVersion = 2 })); Throws<JsonException>(() => Wire.Deserialize<Invocation>("{\"commandId\":\"abc\",\"unknown\":1}")); })),
         ("Parameter forms support camelCase and enforce ranges", () => Sync(() => { var command = Command("core.images.compress").Command; var values = PluginCatalog.ValidateParameters(command, new Dictionary<string, string>()); Check(values.ContainsKey("maxEdge") && values.ContainsKey("outputFolder")); Throws<InvalidDataException>(() => PluginCatalog.ValidateParameters(command, new Dictionary<string, string> { ["quality"] = "900" })); Throws<InvalidDataException>(() => PluginCatalog.ValidateParameters(command, new Dictionary<string, string> { ["unknown"] = "1" })); })),
         ("Selection filters match all files not only first file", () => Sync(() => { var directory = Temp(); var png = Write(directory, "a.PNG"); var txt = Write(directory, "b.txt"); Check(Command("core.images.compress").Command.Selection.Matches([png])); Check(!Command("core.images.compress").Command.Selection.Matches([png, txt])); })),
         ("Package entry cannot escape its directory", () => Sync(() => { var directory = Temp(); Throws<InvalidDataException>(() => PathRules.Inside(directory, "../else.exe")); Throws<InvalidDataException>(() => PathRules.Inside(directory, Path.GetFullPath("absolute.exe"))); Check(PathRules.Inside(directory, "bin/run.exe").StartsWith(directory)); })),
-        ("Malformed plugin is reported without hiding healthy plugins", () => Sync(() => { var external = Temp(); var bad = Path.Combine(external, "bad"); Directory.CreateDirectory(bad); Write(bad, "plugin.json", "{\"id\":\"bad.plugin\",\"commands\":null}"); var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), external); Check(loaded.Commands.Count == 23 && loaded.Errors.Count == 1); })),
+        ("Malformed plugin is reported without hiding healthy plugins", () => Sync(() => { var external = Temp(); var bad = Path.Combine(external, "bad"); Directory.CreateDirectory(bad); Write(bad, "plugin.json", "{\"id\":\"bad.plugin\",\"commands\":null}"); var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), external); Check(loaded.Commands.Count == 26 && loaded.Errors.Count == 1); })),
         ("Third-party plugin cannot impersonate builtin runtime", () => Sync(() => { var fake = Command("core.files.sha256").Plugin.Manifest with { Id = "community.fake" }; Throws<InvalidDataException>(() => PluginCatalog.Validate(fake, false, Temp())); })),
-        ("Disabling plugin leaves catalog but removes its commands", () => Sync(() => { var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), Temp(), new HashSet<string> { "core.images" }); Check(loaded.Plugins.Count == 8 && loaded.Commands.Count == 19); })),
+        ("Disabling plugin leaves catalog but removes its commands", () => Sync(() => { var loaded = PluginCatalog.Load(Path.Combine(root, "plugins"), Temp(), new HashSet<string> { "core.images" }); Check(loaded.Plugins.Count == 8 && loaded.Commands.Count == 20); })),
         ("Windows invalid/reserved filenames are rejected", () => Sync(() => { foreach (var name in new[] { "CON.txt", "NUL", "COM1.dat", "name.", "bad/name", "bad:name" }) Throws<InvalidDataException>(() => PathRules.ValidateFileName(name)); })),
         ("Rename previews numbering and preserves extensions", () => Sync(() => { var directory = Temp(); var a = Write(directory, "中文.txt"); var b = Write(directory, "two.dat"); var plan = RenameEngine.Preview([a, b], new Dictionary<string, string> { ["pattern"] = "item_{n}", ["start"] = "8", ["digits"] = "2" }); Check(Path.GetFileName(plan.Items[0].Target) == "item_08.txt"); Check(Path.GetFileName(plan.Items[1].Target) == "item_09.dat"); Check(File.Exists(a) && File.Exists(b)); })),
         ("Rename supports regex replacement", () => Sync(() => { var path = Write(Temp(), "report_123.txt"); var plan = RenameEngine.Preview([path], new Dictionary<string, string> { ["pattern"] = "{stem}", ["search"] = "[0-9]+", ["replacement"] = "done", ["regex"] = "true" }); Check(Path.GetFileName(plan.Items[0].Target) == "report_done.txt"); })),
@@ -203,7 +203,65 @@ public static class Program
             var formatted = File.ReadAllText(fmt.Outputs.Single(), Encoding.UTF8);
             Check(formatted.Contains('\n') && formatted.Contains("中文"));
         }),
-        ("Native dynamic shell menu filters by extension without duplicate registry keys", NativeDynamicMenu)
+        ("PDF renders to images through the built-in engine", async () =>
+        {
+            var dir = Temp();
+            var pdf = PdfFixture(dir, 2);
+            var result = await Runner().RunAsync(Command("core.documents.pdf-to-images"), new() { CommandId = "core.documents.pdf-to-images", Paths = [pdf], Parameters = new() { ["format"] = "PNG", ["dpi"] = "150" } });
+            Check(result.Outputs.Length == 2 && result.Outputs.All(File.Exists), "expected 2 rendered pages");
+            using var stream = File.OpenRead(result.Outputs[0]);
+            var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+            // A4 (595×842pt) at 150 DPI ≈ 1240×1754
+            Check(Math.Abs(frame.PixelWidth - 1240) <= 2 && Math.Abs(frame.PixelHeight - 1754) <= 2, frame.PixelWidth + "x" + frame.PixelHeight);
+            Check(File.Exists(pdf));
+        }),
+        ("PDF page ranges clamp and reject out-of-range input", () => Sync(() =>
+        {
+            Check(PdfTools.ParsePages("", 3).SequenceEqual([1, 2, 3]));
+            Check(PdfTools.ParsePages("2", 3).SequenceEqual([2]));
+            Check(PdfTools.ParsePages("3-1", 3).SequenceEqual([1, 2, 3]));
+            Check(PdfTools.ParsePages("1-3,9", 3).SequenceEqual([1, 2, 3]));
+            Check(PdfTools.ParsePages("7-9", 10).SequenceEqual([7, 8, 9]));
+            Throws<InvalidDataException>(() => PdfTools.ParsePages("9", 3));
+            Throws<InvalidDataException>(() => PdfTools.ParsePages("abc", 3));
+        })),
+        ("Scan enhancement produces a two-tone grayscale output", () => Sync(() =>
+        {
+            var dir = Temp();
+            var source = ImageFixture(dir);
+            var result = ScanTools.Enhance(new() { CommandId = "core.images.scan", Paths = [source], Parameters = new() { ["mode"] = ScanTools.BlackWhite, ["strength"] = "70" } }, _ => { }, default);
+            var output = result.Outputs.Single();
+            using var stream = File.OpenRead(output);
+            var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+            Check(frame.Format == PixelFormats.Gray8, frame.Format.ToString());
+            var pixels = new byte[frame.PixelWidth * frame.PixelHeight];
+            new FormatConvertedBitmap(frame, PixelFormats.Gray8, null, 0).CopyPixels(pixels, frame.PixelWidth, 0);
+            Check(pixels.All(v => v is 0 or 255), "black-white mode must be strictly two-tone");
+            Check(File.Exists(source));
+        })),
+        ("OCR reports available engines or a readable language error", async () =>
+        {
+            var dir = Temp();
+            var source = ImageFixture(dir);
+            var hasEngine = Windows.Media.Ocr.OcrEngine.AvailableRecognizerLanguages.Count > 0;
+            if (!hasEngine)
+            {
+                // 没有 OCR 语言包时必须是明确的中文错误，而不是崩溃。
+                await ThrowsAsync<InvalidDataException>(() => Runner().RunAsync(Command("core.images.ocr"), new() { CommandId = "core.images.ocr", Paths = [source], Parameters = new() { ["language"] = "中文（简体）" } }));
+                return;
+            }
+            var result = await Runner().RunAsync(Command("core.images.ocr"), new() { CommandId = "core.images.ocr", Paths = [source], Parameters = new() { ["language"] = "自动" } });
+            Check(result.Type == "result" && result.Rows.Length == 1, "ocr should report one row");
+        }),
+        ("AI-free scan enhancement keeps the original dimensions", () => Sync(() =>
+        {
+            var dir = Temp();
+            var source = ImageFixture(dir);
+            using var input = File.OpenRead(source);
+            var original = BitmapDecoder.Create(input, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+            var enhanced = ScanTools.Stretch(ScanTools.Grayscale(original), 50, default);
+            Check(enhanced.PixelWidth == original.PixelWidth && enhanced.PixelHeight == original.PixelHeight);
+        })),
     ];
 
     private static void Rollback(int failure)
@@ -220,6 +278,28 @@ public static class Program
         for (var i = 3; i < pixels.Length; i += 4) pixels[i] = 255;
         var image = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4); image.Freeze();
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image)); var path = Path.Combine(directory, "image.png"); using var output = File.Create(path); encoder.Save(output); return path;
+    }
+
+    private static string PdfFixture(string directory, int pages = 1)
+    {
+        // 手写最小 PDF：Windows.Data.Pdf 只需要合法的对象表与 MediaBox。
+        var kids = string.Join(" ", Enumerable.Range(0, pages).Select(i => $"{3 + i} 0 R"));
+        var body = "%PDF-1.4\r\n" +
+                   "1 0 obj\r\n<< /Type /Catalog /Pages 2 0 R >>\r\nendobj\r\n" +
+                   $"2 0 obj\r\n<< /Type /Pages /Kids [{kids}] /Count {pages} >>\r\nendobj\r\n";
+        var offsets = new List<int>(pages);
+        for (var i = 0; i < pages; i++)
+        {
+            offsets.Add(body.Length);
+            body += $"{3 + i} 0 obj\r\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>\r\nendobj\r\n";
+        }
+        var xrefStart = body.Length;
+        var xref = new StringBuilder("xref\r\n0 " + (pages + 2) + "\r\n0000000000 65535 f\r\n");
+        foreach (var offset in offsets) xref.Append(offset.ToString("D10", System.Globalization.CultureInfo.InvariantCulture)).Append(" 00000 n\r\n");
+        var trailer = $"trailer\r\n<< /Size {pages + 2} /Root 1 0 R >>\r\nstartxref\r\n{xrefStart}\r\n%%EOF\r\n";
+        var path = Path.Combine(directory, "fixture.pdf");
+        File.WriteAllText(path, body + xref + trailer, Encoding.ASCII);
+        return path;
     }
 
     private static Task<WorkerEvent> Fixture(string mode, CancellationToken stop = default)

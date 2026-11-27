@@ -205,6 +205,81 @@
           "default": ""
         }
       ]
+    },
+    {
+      "id": "core.images.ocr",
+      "title": "图片文字识别 (OCR)",
+      "group": "图片",
+      "icon": "text-encoding",
+      "order": 34,
+      "description": "用 Windows 自带 OCR 引擎把截图、发票、照片里的文字提取成 txt；不联网、不上传。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 200,
+        "extensions": [".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"]
+      },
+      "parameters": [
+        {
+          "key": "language",
+          "label": "识别语言",
+          "type": "select",
+          "default": "自动",
+          "options": ["自动", "中文（简体）", "中文（繁体）", "英文"],
+          "hint": "需要系统已安装对应语言的 OCR 组件；缺失时会列出已安装的语言。"
+        },
+        {
+          "key": "outputMode",
+          "label": "输出方式",
+          "type": "select",
+          "default": "每张图一个 txt",
+          "options": ["每张图一个 txt", "合并为一个 txt"]
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "id": "core.images.scan",
+      "title": "生成扫描件（去阴影）",
+      "group": "图片",
+      "icon": "image",
+      "order": 35,
+      "description": "把手机拍的发票、证件、纸质文件变成白底扫描件：局部自适应阈值去掉阴影和纸张发黄。",
+      "selection": {
+        "kind": "files",
+        "min": 1,
+        "max": 200,
+        "extensions": [".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"]
+      },
+      "parameters": [
+        {
+          "key": "mode",
+          "label": "处理方式",
+          "type": "select",
+          "default": "黑白扫描件",
+          "options": ["黑白扫描件", "灰度增强", "彩色增强"],
+          "hint": "黑白最像扫描件；彩色增强保留红章等颜色。"
+        },
+        {
+          "key": "strength",
+          "label": "强度 (0-100)",
+          "type": "number",
+          "default": "60",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "outputFolder",
+          "label": "输出文件夹",
+          "type": "folder",
+          "default": ""
+        }
+      ]
     }
   ]
 }

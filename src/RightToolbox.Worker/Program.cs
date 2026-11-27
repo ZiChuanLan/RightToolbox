@@ -8,6 +8,9 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // PDF 渲染（Windows.Data.Pdf）会按进程 DPI 感知缩放输出尺寸；固定为 PerMonitorV2 后
+        // DestinationWidth 就是真实像素，不受显示器缩放影响。
+        try { NativeDpi.SetPerMonitorV2(); } catch (EntryPointNotFoundException) { } catch (DllNotFoundException) { }
         Console.InputEncoding = new UTF8Encoding(false);
         Console.OutputEncoding = new UTF8Encoding(false);
         try { return MainAsync(args).GetAwaiter().GetResult(); }

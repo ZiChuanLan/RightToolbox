@@ -147,6 +147,15 @@ public static class Operations
             case "core.documents.images-to-pdf":
                 return PdfTools.ImagesToPdf(request, progress, cancellation);
 
+            case "core.documents.pdf-to-images":
+                return await PdfTools.PdfToImagesAsync(request, progress, cancellation);
+
+            case "core.images.ocr":
+                return await OcrTools.RecognizeAsync(request, progress, cancellation);
+
+            case "core.images.scan":
+                return ScanTools.Enhance(request, progress, cancellation);
+
             case "core.documents.pdf":
                 return await EngineTools.DocumentsToPdfAsync(request, progress, cancellation);
 
