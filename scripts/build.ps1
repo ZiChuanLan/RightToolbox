@@ -19,12 +19,19 @@ foreach ($project in @('src/RightToolbox.App/RightToolbox.App.csproj','src/Right
 }
 if (-not $SkipNative) {
     if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) { throw 'Install CMake and a Windows x64 C++ toolchain, or use -SkipNative for host-only development.' }
-    if (Get-Command g++ -ErrorAction SilentlyContinue) {
-        Run-Step 'Configure native bridge (MinGW x64)' { cmake -S native/ShellBridge -B artifacts/native -G 'MinGW Makefiles' -DCMAKE_BUILD_TYPE=Release }
-    } else {
+    # 优先 MSVC：GitHub windows-latest 的 PATH 里同时有 g++，但常缺 mingw32-make，
+    # 只按 g++ 猜生成器会让 cmake --build 在 CI 上失败。
+    $hasMsvc = $null -ne (Get-Command cl.exe -ErrorAction SilentlyContinue)
+    $hasMingw = ($null -ne (Get-Command g++ -ErrorAction SilentlyContinue)) -and ($null -ne (Get-Command mingw32-make -ErrorAction SilentlyContinue))
+    if ($hasMsvc) {
         Run-Step 'Configure native bridge (MSVC x64)' { cmake -S native/ShellBridge -B artifacts/native-msvc -A x64 }
+        $native = 'artifacts/native-msvc'
+    } elseif ($hasMingw) {
+        Run-Step 'Configure native bridge (MinGW x64)' { cmake -S native/ShellBridge -B artifacts/native -G 'MinGW Makefiles' -DCMAKE_BUILD_TYPE=Release }
+        $native = 'artifacts/native'
+    } else {
+        throw '需要 MSVC（cl.exe）或 MinGW（g++ + mingw32-make）；也可用 -SkipNative 只构建宿主。'
     }
-    $native = if (Get-Command g++ -ErrorAction SilentlyContinue) { 'artifacts/native' } else { 'artifacts/native-msvc' }
     Run-Step 'Build native bridge' { cmake --build $native --config Release --parallel 2 }
 }
 $app = Join-Path $root 'artifacts/app'
