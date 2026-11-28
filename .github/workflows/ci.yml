@@ -11,6 +11,12 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @("$env:ProgramFiles\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
+            Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup --no-progress -y; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup 安装失败' } }
       - name: Build
         shell: pwsh
         run: ./scripts/build.ps1
@@ -22,3 +28,26 @@ jobs:
         with:
           name: reports
           path: artifacts/reports/
+
+      # 安装包：每次构建产出在线版（6.5 MB，缺运行时引导下载）。
+      - name: Build installer (online)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        shell: pwsh
+        run: ./scripts/build-installer.ps1 -SkipBuild
+      # 打 tag 时额外产出离线版（内置 57 MB 运行时，无网也能装）。
+      - name: Build installer (online + offline)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        shell: pwsh
+        run: ./scripts/build-installer.ps1 -SkipBuild -Offline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: artifacts/dist/installer/*.exe
+          if-no-files-found: error
+
+      - name: Publish release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/dist/installer/*.exe
+          generate_release_notes: true

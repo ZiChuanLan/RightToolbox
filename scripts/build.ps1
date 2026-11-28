@@ -65,7 +65,12 @@ if (-not $SkipNative) {
 }
 $sample = Join-Path $root 'artifacts/example-plugin'
 New-Item -ItemType Directory -Path $sample -Force | Out-Null
-Copy-Item -Path 'examples/SelectionInfo/bin/Release/net10.0/*' -Destination $sample -Recurse -Force
+$exampleTfm = Get-ChildItem 'examples/SelectionInfo/bin/Release' -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like 'net10.0-windows*' -or $_.Name -eq 'net10.0' } |
+    Sort-Object { if ($_.Name -like 'net10.0-windows10*') { 0 } elseif ($_.Name -eq 'net10.0') { 2 } else { 1 } }, Name |
+    Select-Object -First 1
+if (-not $exampleTfm) { throw '示例插件构建输出目录未找到，请先构建 examples/SelectionInfo。' }
+Copy-Item -Path (Join-Path $exampleTfm.FullName '*') -Destination $sample -Recurse -Force
 Copy-Item -LiteralPath 'examples/SelectionInfo/plugin.json' -Destination $sample -Force
 Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY.md' -Destination $app -Force
 Write-Host "Ready: $app/RightToolbox.exe"
