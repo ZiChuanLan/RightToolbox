@@ -13,6 +13,10 @@ function Run-Step([string]$Label, [scriptblock]$Command) {
     if ($LASTEXITCODE -ne 0) { throw "$Label failed ($LASTEXITCODE). Log: $log" }
 }
 'RightToolbox build' | Out-File -LiteralPath $log -Encoding utf8
+# GitHub CI 里 ilammy/msvc-dev-cmd 会导出 Platform=x64，MSBuild 会把它当成项目平台，
+# 全部输出变成 bin\x64\Release\<tfm>\，后面按 bin\Release\<tfm> 复制产物就找不到目录。
+# 清掉它，让本地与 CI 的输出布局保持一致（native 构建用 cmake -A x64 显式指定平台，不受影响）。
+if ($env:Platform) { Remove-Item Env:Platform -ErrorAction SilentlyContinue }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw 'Install .NET 10 SDK first.' }
 foreach ($project in @('src/RightToolbox.App/RightToolbox.App.csproj','src/RightToolbox.Worker/RightToolbox.Worker.csproj','examples/SelectionInfo/SelectionInfo.csproj','tests/PluginFixture/PluginFixture.csproj','tests/RightToolbox.Tests/RightToolbox.Tests.csproj')) {
     Run-Step "Build $project" { dotnet build $project -c Release --nologo }

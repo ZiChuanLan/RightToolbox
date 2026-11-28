@@ -1,5 +1,7 @@
 param([string]$ReportDirectory = "")
 $ErrorActionPreference = 'Stop'
+# 与 build.ps1 保持一致：CI 的 Platform=x64 会把产物推到 bin\x64\Release\。
+if ($env:Platform) { Remove-Item Env:Platform -ErrorAction SilentlyContinue }
 $root = Split-Path $PSScriptRoot -Parent
 if (-not $ReportDirectory) { $ReportDirectory = Join-Path $root 'artifacts/reports' }
 New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
